@@ -112,17 +112,29 @@ class _CustomListPageState extends State<CustomListPage> {
           Positioned.fill(child: _buildBackground()),
           Column(
             children: [
-              SizedBox(height: 85),
+              const SizedBox(height: 85),
               ListTile(
+                leading: Icon(
+                  widget.customList.icon,
+                  color: Colors.white,
+                  size: 34,
+                  shadows: [
+                    Shadow(
+                      offset: const Offset(1, 1),
+                      blurRadius: 3,
+                      color: Colors.black.withValues(alpha: 0.5),
+                    ),
+                  ],
+                ),
                 title: Text(
                   widget.customList.title,
                   style: TextStyle(
-                    fontSize: 35,
+                    fontSize: 32,
                     fontWeight: FontWeight.bold,
                     color: Colors.white,
                     shadows: [
                       Shadow(
-                        offset: Offset(1, 1),
+                        offset: const Offset(1, 1),
                         blurRadius: 3,
                         color: Colors.black.withValues(alpha: 0.5),
                       ),

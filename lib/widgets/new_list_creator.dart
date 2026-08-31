@@ -1,7 +1,6 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
-import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:mytodo/models/todo_list_model.dart';
 import 'package:mytodo/theme/app_colors.dart';
@@ -41,28 +40,7 @@ class _NewListCreatorState extends State<NewListCreator> {
     const Color(0xFF475569), // Slate
   ];
 
-  final Map<String, IconData> _iconMap = {
-    'list': Icons.list_alt_rounded,
-    'home': Icons.home_rounded,
-    'work': Icons.work_rounded,
-    'school': Icons.school_rounded,
-    'shopping_cart': Icons.shopping_bag_rounded,
-    'favorite': Icons.favorite_rounded,
-    'star': Icons.star_rounded,
-    'fitness_center': Icons.fitness_center_rounded,
-    'local_movies': Icons.movie_rounded,
-    'flight': Icons.flight_rounded,
-    'cake_rounded': Icons.cake_rounded,
-    'music': Icons.music_note_rounded,
-    'code': Icons.code_rounded,
-    'lock': Icons.lock_rounded,
-    'lightbulb': Icons.lightbulb_rounded,
-    'fa_gamepad': FontAwesomeIcons.gamepad,
-    'fa_book': FontAwesomeIcons.bookOpen,
-    'fa_heart': FontAwesomeIcons.heartPulse,
-    'fa_car': FontAwesomeIcons.car,
-    'fa_camera': FontAwesomeIcons.camera,
-  };
+  final Map<String, IconData> _iconMap = TodoListModel.availableIcons;
 
   final List<String> _availableImages = [
     'assets/images/anitkabir.jpg',
@@ -269,19 +247,19 @@ class _NewListCreatorState extends State<NewListCreator> {
 
               // İkon Izgarası
               SizedBox(
-                height: 110,
+                height: 140,
                 child: GridView.builder(
-                  shrinkWrap: true,
                   physics: const BouncingScrollPhysics(),
                   gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: 5,
-                    mainAxisSpacing: 10,
-                    crossAxisSpacing: 10,
+                    crossAxisCount: 6,
+                    mainAxisSpacing: 8,
+                    crossAxisSpacing: 8,
                   ),
                   itemCount: _iconMap.length,
                   itemBuilder: (context, index) {
-                    final key = _iconMap.keys.elementAt(index);
-                    final icon = _iconMap[key]!;
+                    final entry = _iconMap.entries.elementAt(index);
+                    final key = entry.key;
+                    final icon = entry.value;
                     final isSelected = _selectedIconKey == key;
 
                     return GestureDetector(
@@ -314,7 +292,7 @@ class _NewListCreatorState extends State<NewListCreator> {
                               : (isDark
                                     ? Colors.grey.shade400
                                     : Colors.grey.shade700),
-                          size: 22,
+                          size: 20,
                         ),
                       ),
                     );

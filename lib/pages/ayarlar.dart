@@ -1,8 +1,11 @@
 // ayarlar.dart
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:mytodo/pages/hesap_ekle.dart';
+import 'package:mytodo/pages/hesap_yonet.dart';
+import 'package:mytodo/providers/auth_provider.dart';
 import 'package:mytodo/providers/theme_provider.dart';
-import 'package:mytodo/theme/app_colors.dart';
+import 'package:mytodo/services/auth_service.dart';
 
 class Ayarlar extends ConsumerStatefulWidget {
   const Ayarlar({super.key});
@@ -13,282 +16,348 @@ class Ayarlar extends ConsumerStatefulWidget {
 
 class _AyarlarState extends ConsumerState<Ayarlar> {
   bool _isLoading = false;
+  bool _showCompletedTasks = true;
+  bool _confirmBeforeDelete = true;
+  bool _reminderNotifications = true;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
     final themeMode = ref.watch(themeModeProvider);
+    final user = ref.watch(currentUserProvider);
+    final isSignedIn = ref.watch(isSignedInProvider);
 
     return Scaffold(
+      backgroundColor: isDark
+          ? const Color(0xFF121214)
+          : const Color(0xFFF8FAFC),
       appBar: AppBar(
-        title: const Text(
+        title: Text(
           'Ayarlar',
-          style: TextStyle(fontWeight: FontWeight.bold),
+          style: TextStyle(
+            fontWeight: FontWeight.w700,
+            fontSize: 20,
+            letterSpacing: -0.3,
+            color: theme.colorScheme.onSurface,
+          ),
         ),
+        iconTheme: IconThemeData(color: theme.colorScheme.onSurface),
+        centerTitle: false,
+        backgroundColor: Colors.transparent,
         elevation: 0,
       ),
       body: _isLoading
           ? const Center(child: CircularProgressIndicator())
           : ListView(
+              physics: const BouncingScrollPhysics(),
               padding: const EdgeInsets.symmetric(
-                horizontal: 18.0,
-                vertical: 12.0,
+                horizontal: 16.0,
+                vertical: 8.0,
               ),
               children: [
-                // Uygulama Başlık & Marka Kartı
-                Container(
-                  padding: const EdgeInsets.all(20),
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      colors: isDark
-                          ? [const Color(0xFF1E293B), const Color(0xFF0F172A)]
-                          : [
-                              AppColors.lightPrimary,
-                              AppColors.lightPrimary.withValues(alpha: 0.85),
-                            ],
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
+                // 1. Hesap & Profil Kartı
+                _buildAccountHeader(context, user, isSignedIn, isDark),
+
+                const SizedBox(height: 20),
+
+                // 2. Tema & Görünüm
+                _buildSectionTitle('GÖRÜNÜM'),
+                const SizedBox(height: 8),
+                _buildCardGroup(
+                  isDark: isDark,
+                  children: [_buildThemeSelector(themeMode, isDark)],
+                ),
+
+                const SizedBox(height: 20),
+
+                // 3. Görev Tercihleri
+                _buildSectionTitle('GÖREV TERCİHLERİ'),
+                const SizedBox(height: 8),
+                _buildCardGroup(
+                  isDark: isDark,
+                  children: [
+                    _buildSwitchTile(
+                      icon: Icons.notifications_active_outlined,
+                      iconColor: const Color(0xFFF59E0B),
+                      title: 'Hatırlatıcı Bildirimleri',
+                      subtitle: 'Görev zamanı geldiğinde anlık bildirim gönder',
+                      value: _reminderNotifications,
+                      onChanged: (val) =>
+                          setState(() => _reminderNotifications = val),
                     ),
-                    borderRadius: BorderRadius.circular(20),
-                    boxShadow: [
-                      BoxShadow(
-                        color: (isDark ? Colors.black : AppColors.lightPrimary)
-                            .withValues(alpha: 0.25),
-                        blurRadius: 12,
-                        offset: const Offset(0, 4),
-                      ),
-                    ],
-                  ),
-                  child: Row(
-                    children: [
-                      Container(
-                        width: 56,
-                        height: 56,
-                        decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.2),
-                          borderRadius: BorderRadius.circular(16),
-                        ),
-                        child: const Icon(
-                          Icons.check_circle_outline_rounded,
-                          color: Colors.white,
-                          size: 32,
-                        ),
-                      ),
-                      const SizedBox(width: 16),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            const Text(
-                              'MyTodo',
-                              style: TextStyle(
-                                color: Colors.white,
-                                fontSize: 22,
-                                fontWeight: FontWeight.bold,
-                                letterSpacing: 0.5,
-                              ),
-                            ),
-                            const SizedBox(height: 2),
-                            Text(
-                              'Düzenli ve verimli bir gün',
-                              style: TextStyle(
-                                color: Colors.white.withValues(alpha: 0.8),
-                                fontSize: 13,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 4,
-                        ),
-                        decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.2),
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: const Text(
-                          'v1.0.0',
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontSize: 12,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
+                    _buildDivider(isDark),
+                    _buildSwitchTile(
+                      icon: Icons.task_alt_rounded,
+                      iconColor: const Color(0xFF10B981),
+                      title: 'Tamamlananları Göster',
+                      subtitle: 'Tamamlanmış görevleri listelerde görünür kıl',
+                      value: _showCompletedTasks,
+                      onChanged: (val) =>
+                          setState(() => _showCompletedTasks = val),
+                    ),
+                    _buildDivider(isDark),
+                    _buildSwitchTile(
+                      icon: Icons.shield_outlined,
+                      iconColor: const Color(0xFFEF4444),
+                      title: 'Silme Öncesi Onay',
+                      subtitle:
+                          'Görevleri kalıcı silmeden önce uyarı penceresi aç',
+                      value: _confirmBeforeDelete,
+                      onChanged: (val) =>
+                          setState(() => _confirmBeforeDelete = val),
+                    ),
+                  ],
                 ),
 
-                const SizedBox(height: 24),
+                const SizedBox(height: 20),
 
-                // Tema ve Görünüm Bölümü
-                _buildSectionHeader('GÖRÜNÜM & TEMA'),
-                const SizedBox(height: 10),
-                _buildCardContainer(
+                // 4. Hakkında & Bilgi
+                _buildSectionTitle('HAKKINDA'),
+                const SizedBox(height: 8),
+                _buildCardGroup(
                   isDark: isDark,
-                  child: Column(children: [_buildThemeSelector(themeMode)]),
+                  children: [
+                    _buildActionTile(
+                      icon: Icons.info_outline_rounded,
+                      iconColor: const Color(0xFF0EA5E9),
+                      title: 'Uygulama Sürümü',
+                      trailingText: '1.0.0',
+                      onTap: null,
+                    ),
+                    _buildDivider(isDark),
+                    _buildActionTile(
+                      icon: Icons.cloud_done_outlined,
+                      iconColor: const Color(0xFF14B8A6),
+                      title: 'Bulut Altyapısı',
+                      trailingText: 'Firebase Firestore',
+                      onTap: null,
+                    ),
+                  ],
                 ),
 
-                const SizedBox(height: 24),
+                if (isSignedIn) ...[
+                  const SizedBox(height: 24),
+                  _buildSignOutButton(context, isDark),
+                ],
 
-                // Tercihler Bölümü
-                _buildSectionHeader('GÖREV TERCİHLERİ'),
-                const SizedBox(height: 10),
-                _buildCardContainer(
-                  isDark: isDark,
-                  child: Column(
-                    children: [
-                      _buildSettingTile(
-                        icon: Icons.notifications_none_rounded,
-                        iconColor: Colors.amber.shade700,
-                        title: 'Hatırlatıcı Bildirimleri',
-                        subtitle: 'Görev saatinde anlık bildirim al',
-                        trailing: Switch(value: true, onChanged: (_) {}),
-                      ),
-                      const Divider(height: 1),
-                      _buildSettingTile(
-                        icon: Icons.delete_outline_rounded,
-                        iconColor: Colors.redAccent,
-                        title: 'Silme Onayı',
-                        subtitle: 'Görevleri silmeden önce onay iste',
-                        trailing: Switch(value: true, onChanged: (_) {}),
-                      ),
-                    ],
-                  ),
-                ),
-
-                const SizedBox(height: 24),
-
-                // Uygulama & Hakkında Bölümü
-                _buildSectionHeader('HAKKINDA'),
-                const SizedBox(height: 10),
-                _buildCardContainer(
-                  isDark: isDark,
-                  child: Column(
-                    children: [
-                      _buildInfoTile(
-                        icon: Icons.info_outline_rounded,
-                        iconColor: Colors.blueAccent,
-                        title: 'Uygulama Sürümü',
-                        value: '1.0.0 (Build 2026)',
-                      ),
-                      const Divider(height: 1),
-                      _buildInfoTile(
-                        icon: Icons.person_outline_rounded,
-                        iconColor: Colors.purpleAccent,
-                        title: 'Geliştirici',
-                        value: 'ern',
-                      ),
-                      const Divider(height: 1),
-                      _buildInfoTile(
-                        icon: Icons.security_rounded,
-                        iconColor: Colors.teal,
-                        title: 'Veri Güvenliği',
-                        value: 'Firebase Bulut Senkronizasyonu',
-                      ),
-                    ],
-                  ),
-                ),
-
-                const SizedBox(height: 32),
+                const SizedBox(height: 36),
               ],
             ),
     );
   }
 
-  Widget _buildSectionHeader(String title) {
-    return Padding(
-      padding: const EdgeInsets.only(left: 6.0),
-      child: Text(
-        title,
-        style: TextStyle(
-          fontSize: 12,
-          fontWeight: FontWeight.bold,
-          letterSpacing: 1.0,
-          color: Theme.of(context).colorScheme.primary,
-        ),
-      ),
-    );
-  }
+  Widget _buildAccountHeader(
+    BuildContext context,
+    dynamic user,
+    bool isSignedIn,
+    bool isDark,
+  ) {
+    final theme = Theme.of(context);
 
-  Widget _buildCardContainer({required bool isDark, required Widget child}) {
     return Container(
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF1E1E22) : Colors.white,
-        borderRadius: BorderRadius.circular(16),
+        color: isDark ? const Color.fromARGB(255, 18, 18, 21) : Colors.white,
+        borderRadius: BorderRadius.circular(20),
         border: Border.all(
-          color: isDark ? const Color(0xFF323238) : Colors.grey.shade200,
+          color: isDark ? const Color(0xFF2C2C32) : const Color(0xFFE2E8F0),
           width: 1,
         ),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: isDark ? 0.2 : 0.03),
-            blurRadius: 8,
+            blurRadius: 10,
             offset: const Offset(0, 2),
           ),
         ],
       ),
-      child: ClipRRect(borderRadius: BorderRadius.circular(16), child: child),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(20),
+          onTap: () {
+            if (isSignedIn) {
+              Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const HesapYonet()),
+              );
+            } else {
+              Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const HesapEkle()),
+              );
+            }
+          },
+          child: Padding(
+            padding: const EdgeInsets.all(16.0),
+            child: Row(
+              children: [
+                if (isSignedIn)
+                  CircleAvatar(
+                    radius: 26,
+                    backgroundColor: theme.colorScheme.primary.withValues(
+                      alpha: 0.15,
+                    ),
+                    backgroundImage: user?.photoURL != null
+                        ? NetworkImage(user!.photoURL!)
+                        : null,
+                    child: user?.photoURL == null
+                        ? Text(
+                            AuthService.getInitials(user?.displayName ?? 'K'),
+                            style: TextStyle(
+                              color: theme.colorScheme.primary,
+                              fontWeight: FontWeight.bold,
+                              fontSize: 16,
+                            ),
+                          )
+                        : null,
+                  )
+                else
+                  Container(
+                    width: 52,
+                    height: 52,
+                    decoration: BoxDecoration(
+                      color: theme.colorScheme.primary.withValues(alpha: 0.1),
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    child: Icon(
+                      Icons.person_outline_rounded,
+                      color: theme.colorScheme.primary,
+                      size: 28,
+                    ),
+                  ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        isSignedIn
+                            ? (user?.displayName ?? 'Kullanıcı')
+                            : 'Hesap Bağlanmadı',
+                        style: const TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: -0.2,
+                        ),
+                      ),
+                      const SizedBox(height: 3),
+                      Text(
+                        isSignedIn
+                            ? (user?.email ?? 'Microsoft Hesabı')
+                            : 'Görevleri buluta eşitlemek için giriş yapın',
+                        style: TextStyle(
+                          fontSize: 13,
+                          color: isDark
+                              ? const Color(0xFF94A3B8)
+                              : const Color(0xFF64748B),
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Icon(
+                  Icons.chevron_right_rounded,
+                  size: 22,
+                  color: isDark ? Colors.grey.shade400 : Colors.grey.shade600,
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
     );
   }
 
-  Widget _buildThemeSelector(ThemeMode currentMode) {
+  Widget _buildSectionTitle(String title) {
     return Padding(
-      padding: const EdgeInsets.all(16.0),
+      padding: const EdgeInsets.only(left: 8.0, bottom: 2.0),
+      child: Text(
+        title,
+        style: const TextStyle(
+          fontSize: 12,
+          fontWeight: FontWeight.w700,
+          letterSpacing: 0.8,
+          color: Color(0xFF94A3B8),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildCardGroup({
+    required bool isDark,
+    required List<Widget> children,
+  }) {
+    return Container(
+      decoration: BoxDecoration(
+        color: isDark ? const Color.fromARGB(255, 18, 18, 21) : Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(
+          color: isDark ? const Color(0xFF2C2C32) : const Color(0xFFE2E8F0),
+          width: 1,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: isDark ? 0.2 : 0.03),
+            blurRadius: 10,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(20),
+        child: Column(mainAxisSize: MainAxisSize.min, children: children),
+      ),
+    );
+  }
+
+  Widget _buildDivider(bool isDark) {
+    return Divider(
+      height: 1,
+      thickness: 1,
+      indent: 58,
+      color: isDark ? const Color(0xFF2A2A30) : const Color(0xFFF1F5F9),
+    );
+  }
+
+  Widget _buildThemeSelector(ThemeMode currentMode, bool isDark) {
+    return Padding(
+      padding: const EdgeInsets.all(14.0),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              Container(
-                width: 36,
-                height: 36,
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: const Icon(
-                  Icons.palette_outlined,
-                  color: Colors.indigoAccent,
-                  size: 20,
-                ),
-              ),
-              const SizedBox(width: 12),
-              const Text(
-                'Tema Seçimi',
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-              ),
-            ],
-          ),
-          const SizedBox(height: 16),
-          Row(
-            children: [
-              _buildThemeOptionCard(
+              _buildThemePill(
                 mode: ThemeMode.system,
                 label: 'Sistem',
                 icon: Icons.brightness_auto_rounded,
-                iconColor: Colors.teal,
+                iconColor: const Color(0xFF14B8A6),
                 isSelected: currentMode == ThemeMode.system,
+                isDark: isDark,
                 onTap: () => _setThemeMode(ThemeMode.system),
               ),
-              const SizedBox(width: 10),
-              _buildThemeOptionCard(
+              const SizedBox(width: 8),
+              _buildThemePill(
                 mode: ThemeMode.light,
                 label: 'Açık',
                 icon: Icons.light_mode_rounded,
-                iconColor: Colors.amber.shade600,
+                iconColor: const Color(0xFFF59E0B),
                 isSelected: currentMode == ThemeMode.light,
+                isDark: isDark,
                 onTap: () => _setThemeMode(ThemeMode.light),
               ),
-              const SizedBox(width: 10),
-              _buildThemeOptionCard(
+              const SizedBox(width: 8),
+              _buildThemePill(
                 mode: ThemeMode.dark,
                 label: 'Koyu',
                 icon: Icons.dark_mode_rounded,
-                iconColor: Colors.indigoAccent,
+                iconColor: const Color(0xFF6366F1),
                 isSelected: currentMode == ThemeMode.dark,
+                isDark: isDark,
                 onTap: () => _setThemeMode(ThemeMode.dark),
               ),
             ],
@@ -298,52 +367,56 @@ class _AyarlarState extends ConsumerState<Ayarlar> {
     );
   }
 
-  Widget _buildThemeOptionCard({
+  Widget _buildThemePill({
     required ThemeMode mode,
     required String label,
     required IconData icon,
     required Color iconColor,
     required bool isSelected,
+    required bool isDark,
     required VoidCallback onTap,
   }) {
     final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
 
     return Expanded(
       child: GestureDetector(
         onTap: onTap,
         child: AnimatedContainer(
-          duration: const Duration(milliseconds: 200),
-          padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 6),
+          duration: const Duration(milliseconds: 180),
+          padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
           decoration: BoxDecoration(
             color: isSelected
-                ? theme.colorScheme.primary.withValues(alpha: 0.12)
-                : (isDark ? const Color(0xFF24242A) : Colors.grey.shade100),
+                ? theme.colorScheme.primary.withValues(
+                    alpha: isDark ? 0.18 : 0.1,
+                  )
+                : (isDark ? const Color(0xFF25252A) : const Color(0xFFF8FAFC)),
             borderRadius: BorderRadius.circular(14),
             border: Border.all(
               color: isSelected
                   ? theme.colorScheme.primary
-                  : Colors.transparent,
-              width: 2,
+                  : (isDark
+                        ? const Color(0xFF323238)
+                        : const Color(0xFFE2E8F0)),
+              width: isSelected ? 1.5 : 1,
             ),
           ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Stack(
-                alignment: Alignment.topRight,
-                clipBehavior: Clip.none,
-                children: [Icon(icon, color: iconColor, size: 24)],
+              Icon(
+                icon,
+                color: isSelected ? theme.colorScheme.primary : iconColor,
+                size: 22,
               ),
               const SizedBox(height: 6),
               Text(
                 label,
                 style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
+                  fontSize: 13,
+                  fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
                   color: isSelected
                       ? theme.colorScheme.primary
-                      : theme.colorScheme.onSurface,
+                      : (isDark ? Colors.white : const Color(0xFF1E293B)),
                 ),
               ),
             ],
@@ -353,60 +426,182 @@ class _AyarlarState extends ConsumerState<Ayarlar> {
     );
   }
 
-  Widget _buildSettingTile({
+  Widget _buildSwitchTile({
     required IconData icon,
     required Color iconColor,
     required String title,
     required String subtitle,
-    required Widget trailing,
+    required bool value,
+    required ValueChanged<bool> onChanged,
   }) {
-    return ListTile(
-      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-      leading: Container(
-        width: 36,
-        height: 36,
-        decoration: BoxDecoration(borderRadius: BorderRadius.circular(10)),
-        child: Icon(icon, color: iconColor, size: 20),
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 14.0, vertical: 10.0),
+      child: Row(
+        children: [
+          Container(
+            width: 36,
+            height: 36,
+            decoration: BoxDecoration(borderRadius: BorderRadius.circular(10)),
+            child: Icon(icon, color: iconColor, size: 24),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: const TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                    letterSpacing: -0.2,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  subtitle,
+                  style: const TextStyle(
+                    fontSize: 12,
+                    color: Color(0xFF94A3B8),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Switch(
+            value: value,
+            onChanged: onChanged,
+            activeTrackColor: Theme.of(context).colorScheme.primary,
+          ),
+        ],
       ),
-      title: Text(
-        title,
-        style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
-      ),
-      subtitle: Text(
-        subtitle,
-        style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
-      ),
-      trailing: trailing,
     );
   }
 
-  Widget _buildInfoTile({
+  Widget _buildActionTile({
     required IconData icon,
     required Color iconColor,
     required String title,
-    required String value,
+    String? trailingText,
+    bool showArrow = false,
+    VoidCallback? onTap,
   }) {
-    final theme = Theme.of(context);
-
-    return ListTile(
-      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-      leading: Container(
-        width: 36,
-        height: 36,
-        decoration: BoxDecoration(borderRadius: BorderRadius.circular(10)),
-        child: Icon(icon, color: iconColor, size: 20),
-      ),
-      title: Text(
-        title,
-        style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
-      ),
-      trailing: Text(
-        value,
-        style: TextStyle(
-          fontSize: 13,
-          color: theme.colorScheme.onSurfaceVariant,
-          fontWeight: FontWeight.w600,
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14.0, vertical: 12.0),
+          child: Row(
+            children: [
+              Container(
+                width: 36,
+                height: 36,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Icon(icon, color: iconColor, size: 20),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  title,
+                  style: const TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                    letterSpacing: -0.2,
+                  ),
+                ),
+              ),
+              if (trailingText != null)
+                Text(
+                  trailingText,
+                  style: const TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: Color(0xFF64748B),
+                  ),
+                ),
+              if (showArrow) ...[
+                const SizedBox(width: 4),
+                const Icon(
+                  Icons.chevron_right_rounded,
+                  size: 18,
+                  color: Color(0xFF94A3B8),
+                ),
+              ],
+            ],
+          ),
         ),
+      ),
+    );
+  }
+
+  Widget _buildSignOutButton(BuildContext context, bool isDark) {
+    return Container(
+      width: double.infinity,
+      decoration: BoxDecoration(
+        color: isDark ? const Color(0xFF1E1E22) : Colors.white,
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(20),
+          onTap: () => _showSignOutDialog(context),
+          child: const Padding(
+            padding: EdgeInsets.symmetric(vertical: 14.0),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(Icons.logout_rounded, color: Color(0xFFEF4444), size: 20),
+                SizedBox(width: 8),
+                Text(
+                  'Oturumu Kapat',
+                  style: TextStyle(
+                    color: Color(0xFFEF4444),
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _showSignOutDialog(BuildContext context) {
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: const Text('Oturumu Kapat'),
+        content: const Text(
+          'Hesabınızdan çıkış yapmak istediğinize emin misiniz?',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('İptal'),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: const Color(0xFFEF4444),
+              foregroundColor: Colors.white,
+              elevation: 0,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
+            ),
+            onPressed: () async {
+              Navigator.pop(ctx);
+              await AuthService.signOut();
+            },
+            child: const Text('Çıkış Yap'),
+          ),
+        ],
       ),
     );
   }

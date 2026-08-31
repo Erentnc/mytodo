@@ -53,15 +53,7 @@ class TodoListService {
     if (collection == null) throw Exception('Kullanıcı oturumu açık değil');
 
     final userId = _currentUserId!;
-
-    final todoListModel = TodoListModel(
-      id: id,
-      title: updatedList.title,
-      iconKey: updatedList.icon.codePoint.toString(),
-      colorValue: updatedList.color.value,
-      backgroundImage: updatedList.backgroundImage,
-      userId: userId,
-    );
+    final todoListModel = TodoListModel.fromCustomList(updatedList, id, userId);
 
     await collection.doc(id).update(todoListModel.toFirestore());
   }

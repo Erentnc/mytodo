@@ -69,142 +69,145 @@ class _HomePageState extends ConsumerState<HomePage> {
         ),
       ),
       drawer: const MyDrawer(),
-      body: Column(
-        children: [
-          Expanded(
-            child: customListsAsync.when(
-              loading: () => const Center(child: CircularProgressIndicator()),
-              error: (e, _) => Center(child: Text('Hata: $e')),
-              data: (_) => ListView(
-                children: [
-                  ListTile(
-                    onTap: () => _navigate(context, const Gunum()),
-                    leading: const Icon(
-                      Icons.wb_sunny_outlined,
-                      color: Colors.blueGrey,
-                    ),
-                    title: const Text(
-                      'Günüm',
-                      style: TextStyle(fontWeight: FontWeight.bold),
-                    ),
-                    trailing: _buildCount(switch (todayTasksAsync) {
-                      AsyncData(:final value) => value.length,
-                      _ => 0,
-                    }),
-                  ),
-                  ListTile(
-                    onTap: () => _navigate(context, const Onemli()),
-                    leading: const Icon(
-                      Icons.star_border_rounded,
-                      color: Colors.pinkAccent,
-                    ),
-                    title: const Text(
-                      'Önemli',
-                      style: TextStyle(fontWeight: FontWeight.bold),
-                    ),
-                    trailing: _buildCount(switch (importantTasksAsync) {
-                      AsyncData(:final value) => value.length,
-                      _ => 0,
-                    }),
-                  ),
-                  ListTile(
-                    onTap: () => _navigate(context, const Planlanan()),
-                    leading: Icon(
-                      Icons.calendar_month_outlined,
-                      color: Theme.of(context).brightness == Brightness.dark
-                          ? AppColors.planlananDark
-                          : AppColors.planlananLight,
-                    ),
-                    title: const Text(
-                      'Planlanan',
-                      style: TextStyle(fontWeight: FontWeight.bold),
-                    ),
-                    trailing: _buildCount(switch (plannedTasksAsync) {
-                      AsyncData(:final value) => value.length,
-                      _ => 0,
-                    }),
-                  ),
-                  ListTile(
-                    onTap: () => _navigate(context, const GorevlerPage()),
-                    leading: const Icon(
-                      FontAwesomeIcons.houseCircleCheck,
-                      size: 20,
-                      color: Colors.indigoAccent,
-                    ),
-                    title: const Text(
-                      'Görevler',
-                      style: TextStyle(fontWeight: FontWeight.bold),
-                    ),
-                    trailing: _buildCount(switch (gorevlerTasksAsync) {
-                      AsyncData(:final value) => value.length,
-                      _ => 0,
-                    }),
-                  ),
-                  if (customLists.isNotEmpty) const Divider(),
-                  ...customLists.map(
-                    (list) => ListTile(
-                      onTap: () =>
-                          _navigate(context, CustomListPage(customList: list)),
-                      leading: Icon(list.icon, color: list.color),
-                      title: Text(
-                        list.title,
-                        style: const TextStyle(fontWeight: FontWeight.bold),
-                      ),
-                      trailing: Consumer(
-                        builder: (context, ref, _) {
-                          final count = switch (ref.watch(
-                            tasksByCategoryProvider(list.title.toLowerCase()),
-                          )) {
-                            AsyncData(:final value) => value.length,
-                            _ => 0,
-                          };
-                          return _buildCount(count);
-                        },
-                      ),
-                    ),
-                  ),
-                ],
+      body: customListsAsync.when(
+        loading: () => const Center(child: CircularProgressIndicator()),
+        error: (e, _) => Center(child: Text('Hata: $e')),
+        data: (_) => ListView(
+          children: [
+            ListTile(
+              onTap: () => _navigate(context, const Gunum()),
+              leading: const Icon(
+                Icons.wb_sunny_outlined,
+                color: Colors.orange,
               ),
+              title: const Text(
+                'Günüm',
+                style: TextStyle(fontWeight: FontWeight.bold),
+              ),
+              trailing: _buildCount(switch (todayTasksAsync) {
+                AsyncData(:final value) => value.length,
+                _ => 0,
+              }),
             ),
-          ),
-          InkWell(
-            onTap: _showNewListDialog,
-            child: Container(
-              height: 64,
-              width: double.infinity,
-              padding: const EdgeInsets.symmetric(horizontal: 20),
-              decoration: BoxDecoration(
-                color: Theme.of(context).colorScheme.surface,
-                border: Border(
-                  top: BorderSide(
-                    color:
-                        Theme.of(context).dividerTheme.color ??
-                        Colors.grey.shade300,
-                    width: 1,
-                  ),
+            ListTile(
+              onTap: () => _navigate(context, const Onemli()),
+              leading: const Icon(
+                Icons.star_border_rounded,
+                color: Colors.pinkAccent,
+              ),
+              title: const Text(
+                'Önemli',
+                style: TextStyle(fontWeight: FontWeight.bold),
+              ),
+              trailing: _buildCount(switch (importantTasksAsync) {
+                AsyncData(:final value) => value.length,
+                _ => 0,
+              }),
+            ),
+            ListTile(
+              onTap: () => _navigate(context, const Planlanan()),
+              leading: Icon(
+                Icons.calendar_month_outlined,
+                color: Theme.of(context).brightness == Brightness.dark
+                    ? AppColors.planlananDark
+                    : AppColors.planlananLight,
+              ),
+              title: const Text(
+                'Planlanan',
+                style: TextStyle(fontWeight: FontWeight.bold),
+              ),
+              trailing: _buildCount(switch (plannedTasksAsync) {
+                AsyncData(:final value) => value.length,
+                _ => 0,
+              }),
+            ),
+            ListTile(
+              onTap: () => _navigate(context, const GorevlerPage()),
+              leading: const Icon(
+                FontAwesomeIcons.houseCircleCheck,
+                size: 20,
+                color: Colors.indigoAccent,
+              ),
+              title: const Text(
+                'Görevler',
+                style: TextStyle(fontWeight: FontWeight.bold),
+              ),
+              trailing: _buildCount(switch (gorevlerTasksAsync) {
+                AsyncData(:final value) => value.length,
+                _ => 0,
+              }),
+            ),
+            if (customLists.isNotEmpty) const Divider(),
+            ...customLists.map(
+              (list) => ListTile(
+                onTap: () =>
+                    _navigate(context, CustomListPage(customList: list)),
+                leading: Icon(list.icon, color: list.color),
+                title: Text(
+                  list.title,
+                  style: const TextStyle(fontWeight: FontWeight.bold),
+                ),
+                trailing: Consumer(
+                  builder: (context, ref, _) {
+                    final count = switch (ref.watch(
+                      tasksByCategoryProvider(list.title.toLowerCase()),
+                    )) {
+                      AsyncData(:final value) => value.length,
+                      _ => 0,
+                    };
+                    return _buildCount(count);
+                  },
                 ),
               ),
-              child: Row(
-                children: [
-                  Icon(
-                    Icons.add,
-                    color: Theme.of(context).colorScheme.primary,
-                    size: 24,
-                  ),
-                  const SizedBox(width: 16),
-                  Text(
-                    'Yeni liste',
-                    style: TextStyle(
-                      color: Theme.of(context).colorScheme.primary,
-                      fontWeight: FontWeight.w600,
-                      fontSize: 16,
-                    ),
-                  ),
-                ],
+            ),
+          ],
+        ),
+      ),
+      bottomNavigationBar: SafeArea(
+        top: false,
+        child: Container(
+          decoration: BoxDecoration(
+            color: Theme.of(context).colorScheme.surface,
+            border: Border(
+              top: BorderSide(
+                color:
+                    Theme.of(context).dividerTheme.color ??
+                    Colors.grey.shade300,
+                width: 1,
               ),
             ),
           ),
-        ],
+          child: Material(
+            color: Colors.transparent,
+            child: InkWell(
+              onTap: _showNewListDialog,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 20,
+                  vertical: 16,
+                ),
+                child: Row(
+                  children: [
+                    Icon(
+                      Icons.add_rounded,
+                      color: Theme.of(context).colorScheme.primary,
+                      size: 24,
+                    ),
+                    const SizedBox(width: 16),
+                    Text(
+                      'Yeni liste',
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.primary,
+                        fontWeight: FontWeight.w600,
+                        fontSize: 16,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }

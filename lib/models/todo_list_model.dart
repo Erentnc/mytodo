@@ -46,7 +46,7 @@ class TodoListModel {
       id: documentId,
       title: data['title'] ?? '',
       iconKey: data['iconKey'] ?? 'list',
-      colorValue: data['colorValue'] ?? Colors.blue.value,
+      colorValue: data['colorValue'] ?? Colors.blue.toARGB32(),
       isDefault: data['isDefault'] ?? false,
       backgroundImage: data['backgroundImage'],
       userId: data['userId'] ?? '',
@@ -62,7 +62,7 @@ class TodoListModel {
       id: id,
       title: list.title,
       iconKey: list.iconKey,
-      colorValue: list.color.value,
+      colorValue: list.color.toARGB32(),
       backgroundImage: list.backgroundImage,
       userId: userId,
     );
@@ -97,83 +97,126 @@ class TodoListModel {
     );
   }
 
+  // Uygulama genelinde kullanılan tüm ikonların anahtar-değer eşleşmesi
+  static const Map<String, IconData> availableIcons = {
+    'list': Icons.list_alt_rounded,
+    'home': Icons.home_rounded,
+    'work': Icons.work_rounded,
+    'school': Icons.school_rounded,
+    'shopping_cart': Icons.shopping_bag_rounded,
+    'favorite': Icons.favorite_rounded,
+    'star': Icons.star_rounded,
+    'fitness_center': Icons.fitness_center_rounded,
+    'local_movies': Icons.movie_rounded,
+    'beach_access': Icons.beach_access_rounded,
+    'card_giftcard': Icons.card_giftcard_rounded,
+    'flight': Icons.flight_rounded,
+    'cake_rounded': Icons.cake_rounded,
+    'music': Icons.music_note_rounded,
+    'code': Icons.code_rounded,
+    'lock': Icons.lock_rounded,
+    'lightbulb': Icons.lightbulb_rounded,
+    'directions_run': Icons.directions_run_rounded,
+    'access_alarms_sharp': Icons.alarm_rounded,
+    'anchor_outlined': Icons.anchor_rounded,
+    'apartment_outlined': Icons.apartment_rounded,
+    'fa_gamepad': FontAwesomeIcons.gamepad,
+    'fa_book': FontAwesomeIcons.bookOpen,
+    'fa_heart': FontAwesomeIcons.heartPulse,
+    'fa_car': FontAwesomeIcons.car,
+    'fa_camera': FontAwesomeIcons.camera,
+    'fa_desktop': FontAwesomeIcons.desktop,
+    'fa_music': FontAwesomeIcons.music,
+    'fa_file': FontAwesomeIcons.file,
+    'fa_rocket': FontAwesomeIcons.rocket,
+    'fa_credit_card': FontAwesomeIcons.creditCard,
+    'fa_code': FontAwesomeIcons.code,
+    'fa_lock': FontAwesomeIcons.lock,
+    'fa_map': FontAwesomeIcons.map,
+    'fa_moon': FontAwesomeIcons.moon,
+    'fa_euro_sign': FontAwesomeIcons.euroSign,
+    'fa_venus_mars': FontAwesomeIcons.venusMars,
+  };
+
   static IconData _getIconFromKey(String iconKey) {
-    final iconMap = <String, IconData>{
-      'list': Icons.list,
-      'home': Icons.home,
-      'work': Icons.work,
-      'school': Icons.school,
-      'shopping_cart': Icons.shopping_cart,
-      'favorite': Icons.favorite,
-      'star': Icons.star,
-      'directions_run': Icons.directions_run,
-      'fitness_center': Icons.fitness_center,
-      'local_movies': Icons.local_movies,
-      'beach_access': Icons.beach_access,
-      'card_giftcard': Icons.card_giftcard,
-      'flight': Icons.flight,
-      'cake_rounded': Icons.cake_rounded,
-      'access_alarms_sharp': Icons.access_alarms_sharp,
-      'anchor_outlined': Icons.anchor_outlined,
-      'apartment_outlined': Icons.apartment_outlined,
-      'fa_venus_mars': FontAwesomeIcons.venusMars,
-      'fa_moon': FontAwesomeIcons.moon,
-      'fa_euro_sign': FontAwesomeIcons.euroSign,
-      'fa_desktop': FontAwesomeIcons.desktop,
-      'fa_music': FontAwesomeIcons.music,
-      'fa_gamepad': FontAwesomeIcons.gamepad,
-      'fa_file': FontAwesomeIcons.file,
-      'fa_rocket': FontAwesomeIcons.rocket,
-      'fa_apple_alt': FontAwesomeIcons.appleAlt,
-      'fa_credit_card': FontAwesomeIcons.creditCard,
-      'fa_code': FontAwesomeIcons.code,
-      'fa_lock': FontAwesomeIcons.lock,
-      'fa_map': FontAwesomeIcons.map,
-    };
+    if (availableIcons.containsKey(iconKey)) {
+      return availableIcons[iconKey]!;
+    }
 
-    return iconMap[iconKey] ?? Icons.list;
-  }
-
-  static String getKeyFromIcon(IconData icon) {
-    final iconMap = <String, IconData>{
-      'list': Icons.list,
-      'home': Icons.home,
-      'work': Icons.work,
-      'school': Icons.school,
-      'shopping_cart': Icons.shopping_cart,
-      'favorite': Icons.favorite,
-      'star': Icons.star,
-      'directions_run': Icons.directions_run,
-      'fitness_center': Icons.fitness_center,
-      'local_movies': Icons.local_movies,
-      'beach_access': Icons.beach_access,
-      'card_giftcard': Icons.card_giftcard,
-      'flight': Icons.flight,
-      'cake_rounded': Icons.cake_rounded,
-      'access_alarms_sharp': Icons.access_alarms_sharp,
-      'anchor_outlined': Icons.anchor_outlined,
-      'apartment_outlined': Icons.apartment_outlined,
-      'fa_venus_mars': FontAwesomeIcons.venusMars,
-      'fa_moon': FontAwesomeIcons.moon,
-      'fa_euro_sign': FontAwesomeIcons.euroSign,
-      'fa_desktop': FontAwesomeIcons.desktop,
-      'fa_music': FontAwesomeIcons.music,
-      'fa_gamepad': FontAwesomeIcons.gamepad,
-      'fa_file': FontAwesomeIcons.file,
-      'fa_rocket': FontAwesomeIcons.rocket,
-      'fa_apple_alt': FontAwesomeIcons.appleAlt,
-      'fa_credit_card': FontAwesomeIcons.creditCard,
-      'fa_code': FontAwesomeIcons.code,
-      'fa_lock': FontAwesomeIcons.lock,
-      'fa_map': FontAwesomeIcons.map,
-    };
-
-    for (String key in iconMap.keys) {
-      if (iconMap[key] == icon) {
-        return key;
+    // Sayısal codePoint olarak kaydedilmiş eski kayıtlar için destek
+    final codePoint = int.tryParse(iconKey);
+    if (codePoint != null) {
+      for (final icon in availableIcons.values) {
+        if (icon.codePoint == codePoint) {
+          return icon;
+        }
       }
     }
 
+    // Eski/Alternatif anahtarlar için geriye dönük uyumluluk
+    switch (iconKey.toLowerCase()) {
+      case 'list':
+        return Icons.list_alt_rounded;
+      case 'home':
+        return Icons.home_rounded;
+      case 'work':
+        return Icons.work_rounded;
+      case 'school':
+        return Icons.school_rounded;
+      case 'shopping_cart':
+      case 'shopping_bag':
+        return Icons.shopping_bag_rounded;
+      case 'favorite':
+      case 'heart':
+        return Icons.favorite_rounded;
+      case 'star':
+        return Icons.star_rounded;
+      case 'fitness_center':
+      case 'gym':
+        return Icons.fitness_center_rounded;
+      case 'local_movies':
+      case 'movie':
+        return Icons.movie_rounded;
+      case 'flight':
+      case 'plane':
+        return Icons.flight_rounded;
+      case 'cake_rounded':
+      case 'cake':
+        return Icons.cake_rounded;
+      case 'music':
+      case 'fa_music':
+        return Icons.music_note_rounded;
+      case 'code':
+      case 'fa_code':
+        return Icons.code_rounded;
+      case 'lock':
+      case 'fa_lock':
+        return Icons.lock_rounded;
+      case 'lightbulb':
+        return Icons.lightbulb_rounded;
+      case 'fa_book':
+        return FontAwesomeIcons.bookOpen;
+      case 'fa_heart':
+        return FontAwesomeIcons.heartPulse;
+      case 'fa_car':
+        return FontAwesomeIcons.car;
+      case 'fa_camera':
+        return FontAwesomeIcons.camera;
+      case 'fa_gamepad':
+        return FontAwesomeIcons.gamepad;
+      default:
+        return Icons.list_alt_rounded;
+    }
+  }
+
+  static String getKeyFromIcon(IconData icon) {
+    for (final entry in availableIcons.entries) {
+      if (entry.value == icon ||
+          (entry.value.codePoint == icon.codePoint &&
+              entry.value.fontFamily == icon.fontFamily)) {
+        return entry.key;
+      }
+    }
     return 'list';
   }
 }
