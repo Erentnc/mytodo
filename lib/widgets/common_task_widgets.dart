@@ -2,10 +2,10 @@
 
 import 'package:flutter/material.dart';
 import 'package:mytodo/models/task_model.dart';
-import 'package:mytodo/services/task_service.dart';
 import 'package:mytodo/pages/task_detail_page.dart';
+import 'package:mytodo/services/task_service.dart';
 
-class TaskListWidget extends StatelessWidget {
+class TaskListWidget extends StatefulWidget {
   final List<Task> tasks;
   final Color? checkColor;
   final Color? backgroundColor;
@@ -22,20 +22,119 @@ class TaskListWidget extends StatelessWidget {
   });
 
   @override
+  State<TaskListWidget> createState() => _TaskListWidgetState();
+}
+
+class _TaskListWidgetState extends State<TaskListWidget> {
+  bool _isCompletedExpanded = false;
+
+  @override
   Widget build(BuildContext context) {
-    return ListView.builder(
-      padding: EdgeInsets.only(top: 16, bottom: 80),
-      itemCount: tasks.length,
-      itemBuilder: (context, index) {
-        final task = tasks[index];
-        return TaskTileWidget(
-          task: task,
-          checkColor: checkColor,
-          backgroundColor: backgroundColor,
-          showCategory: showCategory,
-          onTaskChanged: onTaskChanged,
-        );
-      },
+    final uncompletedTasks = widget.tasks
+        .where((task) => !task.isCompleted)
+        .toList();
+    final completedTasks = widget.tasks
+        .where((task) => task.isCompleted)
+        .toList();
+
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+
+    final defaultTextColor = widget.backgroundColor != null
+        ? Colors.white
+        : (isDark ? Colors.white70 : Colors.black87);
+    final defaultCounterBg = widget.backgroundColor != null
+        ? Colors.black.withValues(alpha: 0.45)
+        : (isDark
+              ? Colors.white.withValues(alpha: 0.08)
+              : Colors.grey.shade200);
+
+    return ListView(
+      padding: const EdgeInsets.only(top: 8, bottom: 80),
+      children: [
+        // Aktif (Tamamlanmamış) Görevler
+        ...uncompletedTasks.map(
+          (task) => TaskTileWidget(
+            task: task,
+            checkColor: widget.checkColor,
+            backgroundColor: widget.backgroundColor,
+            showCategory: widget.showCategory,
+            onTaskChanged: widget.onTaskChanged,
+          ),
+        ),
+
+        // Tamamlananlar Bölümü (Tıklanabilir Başlık ve Ok)
+        if (completedTasks.isNotEmpty) ...[
+          Padding(
+            padding: const EdgeInsets.only(left: 16.0, top: 12.0, bottom: 6.0),
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: Material(
+                color: Colors.transparent,
+                child: InkWell(
+                  onTap: () {
+                    setState(() {
+                      _isCompletedExpanded = !_isCompletedExpanded;
+                    });
+                  },
+                  borderRadius: BorderRadius.circular(8),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 6,
+                    ),
+                    decoration: BoxDecoration(
+                      color: defaultCounterBg,
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(
+                        color: widget.backgroundColor != null
+                            ? Colors.white.withValues(alpha: 0.15)
+                            : theme.colorScheme.outline.withValues(alpha: 0.5),
+                        width: 1,
+                      ),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        AnimatedRotation(
+                          turns: _isCompletedExpanded ? 0.25 : 0.0,
+                          duration: const Duration(milliseconds: 200),
+                          child: Icon(
+                            Icons.chevron_right_rounded,
+                            color: defaultTextColor,
+                            size: 20,
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        Text(
+                          'Tamamlandı ${completedTasks.length}',
+                          style: TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w600,
+                            color: defaultTextColor,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+
+          // Tıklandığında açılan tamamlanmış görevler
+          if (_isCompletedExpanded)
+            ...completedTasks.map(
+              (task) => TaskTileWidget(
+                task: task,
+                checkColor: widget.checkColor,
+                backgroundColor: widget.backgroundColor,
+                showCategory: widget.showCategory,
+                onTaskChanged: widget.onTaskChanged,
+              ),
+            ),
+        ],
+      ],
     );
   }
 }
@@ -90,15 +189,41 @@ class TaskTileWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+
+    final defaultBg = task.isCompleted
+        ? (isDark
+              ? theme.colorScheme.surface.withValues(alpha: 0.4)
+              : Colors.grey.shade100)
+        : (isDark ? theme.colorScheme.surface : Colors.white);
+
+    final effectiveBg = backgroundColor ?? defaultBg;
+    final isBgDark = backgroundColor != null
+        ? (effectiveBg.computeLuminance() < 0.45)
+        : isDark;
+
+    final defaultBorder = isDark
+        ? theme.colorScheme.outline.withValues(
+            alpha: task.isCompleted ? 0.3 : 0.6,
+          )
+        : (task.isCompleted ? Colors.grey.shade200 : theme.colorScheme.outline);
+
+    final titleColor = task.isCompleted
+        ? (isBgDark ? Colors.white54 : Colors.grey.shade400)
+        : (isBgDark ? Colors.white : theme.colorScheme.onSurface);
+
     return Container(
-      margin: EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
       decoration: BoxDecoration(
-        color:
-            backgroundColor ??
-            (task.isCompleted
-                ? Colors.grey.withOpacity(0.1)
-                : Colors.blueGrey.withOpacity(0.7)),
-        borderRadius: BorderRadius.circular(8),
+        color: effectiveBg,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(
+          color: backgroundColor != null
+              ? Colors.white.withValues(alpha: 0.15)
+              : defaultBorder,
+          width: 1,
+        ),
       ),
       child: ListTile(
         leading: TaskCheckboxWidget(
@@ -110,18 +235,20 @@ class TaskTileWidget extends StatelessWidget {
           task.title,
           style: TextStyle(
             decoration: task.isCompleted ? TextDecoration.lineThrough : null,
-            color: task.isCompleted ? Colors.grey : null,
+            color: titleColor,
             fontWeight: FontWeight.w500,
           ),
         ),
-        subtitle: _buildSubtitle(),
+        subtitle: _buildSubtitle(context, isBgDark),
         trailing: TaskTrailingWidget(task: task, onTaskChanged: onTaskChanged),
         onTap: () => _openTaskDetail(context, task),
       ),
     );
   }
 
-  Widget? _buildSubtitle() {
+  Widget? _buildSubtitle(BuildContext context, bool isBgDark) {
+    final secondaryTextColor = isBgDark ? Colors.white70 : Colors.grey.shade600;
+
     if (showCategory && task.category != 'onemli') {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -133,19 +260,19 @@ class TaskTileWidget extends StatelessWidget {
                 decoration: task.isCompleted
                     ? TextDecoration.lineThrough
                     : null,
-                color: Colors.grey.shade300,
+                color: secondaryTextColor,
               ),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
             ),
           Padding(
-            padding: EdgeInsets.only(top: 4),
+            padding: const EdgeInsets.only(top: 4),
             child: Text(
               _getCategoryDisplayName(task.category),
               style: TextStyle(
                 fontSize: 12,
-                color: Colors.white,
-                fontWeight: FontWeight.w500,
+                color: isBgDark ? Colors.white70 : Colors.black87,
+                fontWeight: FontWeight.w600,
               ),
             ),
           ),
@@ -156,7 +283,7 @@ class TaskTileWidget extends StatelessWidget {
         task.description,
         style: TextStyle(
           decoration: task.isCompleted ? TextDecoration.lineThrough : null,
-          color: Colors.grey,
+          color: secondaryTextColor,
         ),
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
@@ -202,6 +329,14 @@ class TaskCheckboxWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+    final effectiveCheckColor = checkColor ?? theme.colorScheme.primary;
+
+    // Dolgu rengine göre zıt tik rengi hesapla (Örn: Beyaz dolguya siyah tik, Koyu dolguya beyaz tik)
+    final isColorBright = effectiveCheckColor.computeLuminance() > 0.5;
+    final iconColor = isColorBright ? Colors.black87 : Colors.white;
+
     return GestureDetector(
       onTap: () => _toggleTaskCompletion(context, task),
       child: Container(
@@ -211,16 +346,14 @@ class TaskCheckboxWidget extends StatelessWidget {
           shape: BoxShape.circle,
           border: Border.all(
             color: task.isCompleted
-                ? (checkColor ?? Colors.indigoAccent)
-                : Colors.grey,
+                ? effectiveCheckColor
+                : (isDark ? Colors.grey.shade600 : Colors.grey.shade400),
             width: 2,
           ),
-          color: task.isCompleted
-              ? (checkColor ?? Colors.indigoAccent)
-              : Colors.transparent,
+          color: task.isCompleted ? effectiveCheckColor : Colors.transparent,
         ),
         child: task.isCompleted
-            ? Icon(Icons.check, size: 16, color: Colors.white)
+            ? Icon(Icons.check, size: 16, color: iconColor)
             : null,
       ),
     );
@@ -291,35 +424,46 @@ class CompletedTasksCounterWidget extends StatelessWidget {
     final completedCount = tasks.where((task) => task.isCompleted).length;
 
     if (completedCount == 0) {
-      return SizedBox.shrink();
+      return const SizedBox.shrink();
     }
+
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+    final defaultTextColor =
+        textColor ?? (isDark ? Colors.white70 : Colors.black87);
+    final defaultBg =
+        backgroundColor ??
+        (isDark ? Colors.white.withValues(alpha: 0.1) : Colors.grey.shade200);
 
     return Padding(
       padding: const EdgeInsets.only(left: 16.0),
       child: Align(
         alignment: Alignment.centerLeft,
         child: Container(
-          padding: EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
           decoration: BoxDecoration(
-            color: backgroundColor ?? Colors.grey.withOpacity(0.2),
-            borderRadius: BorderRadius.circular(6),
-            border: Border.all(color: Colors.black.withOpacity(0.4), width: 1),
+            color: defaultBg,
+            borderRadius: BorderRadius.circular(8),
+            border: Border.all(
+              color: theme.colorScheme.outline.withValues(alpha: 0.5),
+              width: 1,
+            ),
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
               Icon(
                 Icons.keyboard_arrow_down_rounded,
-                color: textColor ?? Colors.white,
+                color: defaultTextColor,
                 size: 20,
               ),
-              SizedBox(width: 6),
+              const SizedBox(width: 6),
               Text(
                 'Tamamlandı $completedCount',
                 style: TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.w500,
-                  color: textColor ?? Colors.white,
+                  color: defaultTextColor,
                 ),
               ),
             ],
@@ -331,7 +475,7 @@ class CompletedTasksCounterWidget extends StatelessWidget {
 }
 
 // Görev ekleme modal widget'ı
-class TaskAddModalWidget extends StatelessWidget {
+class TaskAddModalWidget extends StatefulWidget {
   final String category;
   final String hintText;
   final Color? primaryColor;
@@ -341,7 +485,7 @@ class TaskAddModalWidget extends StatelessWidget {
   const TaskAddModalWidget({
     super.key,
     required this.category,
-    this.hintText = 'Görev ekle',
+    this.hintText = 'Yeni görev ekle...',
     this.primaryColor,
     this.isImportant = false,
     this.dueDate,
@@ -350,7 +494,7 @@ class TaskAddModalWidget extends StatelessWidget {
   static void show(
     BuildContext context, {
     required String category,
-    String hintText = 'Görev ekle',
+    String hintText = 'Yeni görev ekle...',
     Color? primaryColor,
     bool isImportant = false,
     DateTime? dueDate,
@@ -358,7 +502,7 @@ class TaskAddModalWidget extends StatelessWidget {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      backgroundColor: category == 'gunum' ? Colors.transparent : null,
+      backgroundColor: Colors.transparent,
       builder: (context) => TaskAddModalWidget(
         category: category,
         hintText: hintText,
@@ -370,141 +514,468 @@ class TaskAddModalWidget extends StatelessWidget {
   }
 
   @override
+  State<TaskAddModalWidget> createState() => _TaskAddModalWidgetState();
+}
+
+class _TaskAddModalWidgetState extends State<TaskAddModalWidget> {
+  final TextEditingController _titleController = TextEditingController();
+  final TextEditingController _noteController = TextEditingController();
+
+  late bool _isImportant;
+  DateTime? _selectedDueDate;
+  bool _showNoteField = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _isImportant = widget.isImportant || widget.category == 'onemli';
+    _selectedDueDate = widget.dueDate;
+  }
+
+  @override
+  void dispose() {
+    _titleController.dispose();
+    _noteController.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final TextEditingController titleController = TextEditingController();
-    final bool isDarkTheme = category == 'gunum';
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+    final accentColor = widget.primaryColor ?? theme.colorScheme.primary;
 
     return Container(
       padding: EdgeInsets.only(
         bottom: MediaQuery.of(context).viewInsets.bottom + 16,
-        top: 16,
-        left: 16,
-        right: 16,
+        top: 10,
+        left: 18,
+        right: 18,
       ),
-      decoration: isDarkTheme
-          ? BoxDecoration(
-              color: Colors.black,
-              borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-            )
-          : null,
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surface,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.18),
+            blurRadius: 20,
+            offset: const Offset(0, -4),
+          ),
+        ],
+      ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (isDarkTheme)
-            Row(
-              children: [
-                Expanded(
-                  child: TextField(
-                    controller: titleController,
-                    style: TextStyle(fontSize: 16, color: Colors.white),
-                    decoration: InputDecoration(
-                      hintText: hintText,
-                      hintStyle: TextStyle(color: Colors.grey[500]),
-                      border: OutlineInputBorder(),
-                      focusedBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                        borderSide: BorderSide(color: Colors.black54, width: 2),
-                      ),
-                      contentPadding: EdgeInsets.symmetric(
-                        horizontal: 16,
-                        vertical: 12,
-                      ),
-                    ),
-                    autofocus: true,
-                    onSubmitted: (value) =>
-                        _saveTask(context, titleController.text.trim()),
-                  ),
+          // Drag Handle
+          Center(
+            child: Container(
+              width: 38,
+              height: 4,
+              margin: const EdgeInsets.only(bottom: 12),
+              decoration: BoxDecoration(
+                color: isDark ? Colors.grey.shade700 : Colors.grey.shade300,
+                borderRadius: BorderRadius.circular(2),
+              ),
+            ),
+          ),
+
+          // Kategori Rozeti & Başlık
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 4,
                 ),
-                SizedBox(width: 12),
-                IconButton(
-                  onPressed: () {
-                    _saveTask(context, titleController.text.trim());
-                    Navigator.pop(context);
-                  },
-                  icon: Icon(Icons.arrow_circle_up_outlined, size: 30),
-                  color: Colors.grey,
+                decoration: BoxDecoration(
+                  color: accentColor.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(8),
                 ),
-              ],
-            )
-          else
-            Column(
-              children: [
-                TextField(
-                  controller: titleController,
-                  style: TextStyle(fontSize: 16),
-                  decoration: InputDecoration(
-                    hintText: hintText,
-                    hintStyle: TextStyle(color: Colors.grey),
-                    border: OutlineInputBorder(),
-                    focusedBorder: primaryColor != null
-                        ? OutlineInputBorder(
-                            borderSide: BorderSide(color: primaryColor!),
-                          )
-                        : null,
-                  ),
-                  autofocus: true,
-                ),
-                SizedBox(height: 16),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.end,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
                   children: [
-                    TextButton(
-                      onPressed: () => Navigator.pop(context),
-                      child: Text(
-                        'İptal',
-                        style: TextStyle(color: Colors.white),
-                      ),
+                    Icon(
+                      _getCategoryIcon(widget.category),
+                      size: 14,
+                      color: accentColor,
                     ),
-                    SizedBox(width: 8),
-                    ElevatedButton(
-                      onPressed: () {
-                        _saveTask(context, titleController.text.trim());
-                        Navigator.pop(context);
-                      },
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: primaryColor ?? Colors.indigoAccent,
-                      ),
-                      child: Text(
-                        'Kaydet',
-                        style: TextStyle(color: Colors.white),
+                    const SizedBox(width: 6),
+                    Text(
+                      _getCategoryTitle(widget.category),
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.bold,
+                        color: accentColor,
                       ),
                     ),
                   ],
                 ),
-              ],
+              ),
+              const Spacer(),
+              if (_selectedDueDate != null)
+                GestureDetector(
+                  onTap: () => setState(() => _selectedDueDate = null),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 4,
+                    ),
+                    decoration: BoxDecoration(
+                      color: isDark
+                          ? const Color(0xFF24242A)
+                          : Colors.grey.shade100,
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(
+                        color: accentColor.withValues(alpha: 0.4),
+                        width: 1,
+                      ),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          Icons.event_available_rounded,
+                          size: 13,
+                          color: accentColor,
+                        ),
+                        const SizedBox(width: 4),
+                        Text(
+                          _formatDateShort(_selectedDueDate!),
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                            color: accentColor,
+                          ),
+                        ),
+                        const SizedBox(width: 4),
+                        Icon(Icons.close_rounded, size: 12, color: accentColor),
+                      ],
+                    ),
+                  ),
+                ),
+            ],
+          ),
+
+          const SizedBox(height: 12),
+
+          // Görev Başlığı Input Alanı
+          TextField(
+            controller: _titleController,
+            style: TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.w600,
+              color: theme.colorScheme.onSurface,
             ),
+            decoration: InputDecoration(
+              hintText: widget.hintText,
+              hintStyle: TextStyle(
+                color: isDark ? Colors.grey.shade500 : Colors.grey.shade400,
+                fontSize: 15,
+                fontWeight: FontWeight.normal,
+              ),
+              filled: true,
+              fillColor: isDark
+                  ? const Color(0xFF24242A)
+                  : Colors.grey.shade100,
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 16,
+                vertical: 14,
+              ),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(14),
+                borderSide: BorderSide.none,
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(14),
+                borderSide: BorderSide(color: accentColor, width: 2),
+              ),
+            ),
+            autofocus: true,
+            textCapitalization: TextCapitalization.sentences,
+            onSubmitted: (value) => _saveTask(),
+          ),
+
+          // Opsiyonel Not Alanı (Açıldığında)
+          if (_showNoteField) ...[
+            const SizedBox(height: 8),
+            TextField(
+              controller: _noteController,
+              maxLines: 2,
+              style: TextStyle(
+                fontSize: 14,
+                color: theme.colorScheme.onSurface,
+              ),
+              decoration: InputDecoration(
+                hintText: 'Açıklama veya not ekleyin...',
+                hintStyle: TextStyle(
+                  color: isDark ? Colors.grey.shade500 : Colors.grey.shade400,
+                  fontSize: 13,
+                ),
+                filled: true,
+                fillColor: isDark
+                    ? const Color(0xFF1E1E22)
+                    : Colors.grey.shade50,
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 10,
+                ),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  borderSide: BorderSide(
+                    color: isDark
+                        ? const Color(0xFF323238)
+                        : Colors.grey.shade300,
+                    width: 1,
+                  ),
+                ),
+                focusedBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  borderSide: BorderSide(color: accentColor, width: 1.5),
+                ),
+              ),
+            ),
+          ],
+
+          const SizedBox(height: 12),
+
+          // Araç Çubuğu (Hızlı Nitelikler & Kaydet Butonu)
+          Row(
+            children: [
+              // Tarih Ekle
+              _buildToolButton(
+                icon: Icons.calendar_today_rounded,
+                isActive: _selectedDueDate != null,
+                activeColor: accentColor,
+                tooltip: 'Son Tarih Belirle',
+                onTap: _pickDueDate,
+              ),
+              const SizedBox(width: 8),
+
+              // Önemli Yıldız
+              _buildToolButton(
+                icon: _isImportant
+                    ? Icons.star_rounded
+                    : Icons.star_outline_rounded,
+                isActive: _isImportant,
+                activeColor: Colors.amber.shade600,
+                tooltip: 'Önemli Olarak İşaretle',
+                onTap: () {
+                  setState(() {
+                    _isImportant = !_isImportant;
+                  });
+                },
+              ),
+              const SizedBox(width: 8),
+
+              // Not Ekle/Kaldır Butonu
+              _buildToolButton(
+                icon: Icons.notes_rounded,
+                isActive: _showNoteField || _noteController.text.isNotEmpty,
+                activeColor: Colors.indigoAccent,
+                tooltip: 'Not Ekle',
+                onTap: () {
+                  setState(() {
+                    _showNoteField = !_showNoteField;
+                  });
+                },
+              ),
+
+              const Spacer(),
+
+              // Kaydet / Ekle Butonu
+              GestureDetector(
+                onTap: _saveTask,
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 200),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 10,
+                  ),
+                  decoration: BoxDecoration(
+                    color: accentColor,
+                    borderRadius: BorderRadius.circular(12),
+                    boxShadow: [
+                      BoxShadow(
+                        color: accentColor.withValues(alpha: 0.4),
+                        blurRadius: 8,
+                        offset: const Offset(0, 2),
+                      ),
+                    ],
+                  ),
+                  child: const Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        Icons.arrow_upward_rounded,
+                        size: 18,
+                        color: Colors.white,
+                      ),
+                      SizedBox(width: 6),
+                      Text(
+                        'Ekle',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 14,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
         ],
       ),
     );
   }
 
-  Future<void> _saveTask(BuildContext context, String title) async {
+  Widget _buildToolButton({
+    required IconData icon,
+    required bool isActive,
+    required Color activeColor,
+    required String tooltip,
+    required VoidCallback onTap,
+  }) {
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+
+    return Tooltip(
+      message: tooltip,
+      child: GestureDetector(
+        onTap: onTap,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 150),
+          width: 38,
+          height: 38,
+          decoration: BoxDecoration(
+            color: isActive
+                ? activeColor.withValues(alpha: 0.15)
+                : (isDark ? const Color(0xFF24242A) : Colors.grey.shade100),
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(
+              color: isActive ? activeColor : Colors.transparent,
+              width: 1.5,
+            ),
+          ),
+          child: Icon(
+            icon,
+            size: 19,
+            color: isActive
+                ? activeColor
+                : (isDark ? Colors.grey.shade400 : Colors.grey.shade600),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _pickDueDate() async {
+    final now = DateTime.now();
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _selectedDueDate ?? now,
+      firstDate: now.subtract(const Duration(days: 1)),
+      lastDate: now.add(const Duration(days: 365 * 3)),
+      builder: (context, child) {
+        final theme = Theme.of(context);
+        return Theme(
+          data: theme.copyWith(
+            colorScheme: theme.colorScheme.copyWith(
+              primary: widget.primaryColor ?? theme.colorScheme.primary,
+            ),
+          ),
+          child: child!,
+        );
+      },
+    );
+
+    if (picked != null) {
+      setState(() {
+        _selectedDueDate = picked;
+      });
+    }
+  }
+
+  Future<void> _saveTask() async {
+    final title = _titleController.text.trim();
     if (title.isEmpty) {
       ScaffoldMessenger.of(
         context,
-      ).showSnackBar(SnackBar(content: Text('Görev başlığı boş olamaz')));
+      ).showSnackBar(const SnackBar(content: Text('Görev başlığı boş olamaz')));
       return;
     }
 
     try {
       final newTask = TaskService.createNewTask(
         title: title,
-        description: '',
-        category: category,
-        isImportant: isImportant,
-        dueDate: dueDate,
+        description: _noteController.text.trim(),
+        category: widget.category,
+        isImportant: _isImportant,
+        dueDate: _selectedDueDate,
       );
 
       await TaskService.addTask(newTask);
-      Navigator.pop(context);
+      if (mounted) {
+        Navigator.pop(context);
+      }
     } catch (e) {
-      print('Görev eklenirken hata oluştu: $e');
+      debugPrint('Görev eklenirken hata oluştu: $e');
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Görev eklenirken bir hata oluştu'),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
     }
+  }
+
+  IconData _getCategoryIcon(String category) {
+    switch (category.toLowerCase()) {
+      case 'gunum':
+        return Icons.wb_sunny_rounded;
+      case 'onemli':
+        return Icons.star_rounded;
+      case 'planlanan':
+        return Icons.calendar_month_rounded;
+      case 'gorevler':
+        return Icons.task_alt_rounded;
+      default:
+        return Icons.list_alt_rounded;
+    }
+  }
+
+  String _getCategoryTitle(String category) {
+    switch (category.toLowerCase()) {
+      case 'gunum':
+        return 'Günüm';
+      case 'onemli':
+        return 'Önemli';
+      case 'planlanan':
+        return 'Planlanan';
+      case 'gorevler':
+        return 'Görevler';
+      default:
+        return category;
+    }
+  }
+
+  String _formatDateShort(DateTime date) {
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final tomorrow = today.add(const Duration(days: 1));
+    final checkDate = DateTime(date.year, date.month, date.day);
+
+    if (checkDate == today) return 'Bugün';
+    if (checkDate == tomorrow) return 'Yarın';
+    return '${date.day}.${date.month}.${date.year}';
   }
 }
 
-class PlannedTaskAddModalWidget extends StatefulWidget {
+class PlannedTaskAddModalWidget extends StatelessWidget {
   final String category;
   final Color primaryColor;
 
@@ -519,253 +990,21 @@ class PlannedTaskAddModalWidget extends StatefulWidget {
     required String category,
     required Color primaryColor,
   }) {
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      builder: (context) => PlannedTaskAddModalWidget(
-        category: category,
-        primaryColor: primaryColor,
-      ),
+    TaskAddModalWidget.show(
+      context,
+      category: category,
+      primaryColor: primaryColor,
+      dueDate: DateTime.now(),
     );
-  }
-
-  @override
-  State<PlannedTaskAddModalWidget> createState() =>
-      _PlannedTaskAddModalWidgetState();
-}
-
-class _PlannedTaskAddModalWidgetState extends State<PlannedTaskAddModalWidget> {
-  final TextEditingController titleController = TextEditingController();
-  DateTime? selectedDate;
-
-  @override
-  void dispose() {
-    titleController.dispose();
-    super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: EdgeInsets.only(
-        bottom: MediaQuery.of(context).viewInsets.bottom + 16,
-        top: 16,
-        left: 16,
-        right: 16,
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          TextField(
-            controller: titleController,
-            style: TextStyle(fontSize: 16),
-            decoration: InputDecoration(
-              hintText: 'Görev ekle',
-              hintStyle: TextStyle(color: Colors.grey),
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12),
-              ),
-              focusedBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12),
-                borderSide: BorderSide(color: widget.primaryColor, width: 2),
-              ),
-              contentPadding: EdgeInsets.symmetric(
-                horizontal: 16,
-                vertical: 12,
-              ),
-            ),
-            autofocus: true,
-          ),
-          SizedBox(height: 16),
-
-          Container(
-            padding: EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-            decoration: BoxDecoration(
-              border: Border.all(color: Colors.grey.shade300),
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Row(
-              children: [
-                Icon(
-                  Icons.calendar_today,
-                  color: widget.primaryColor,
-                  size: 20,
-                ),
-                SizedBox(width: 12),
-                Expanded(
-                  child: GestureDetector(
-                    onTap: _selectDate,
-                    child: Container(
-                      padding: EdgeInsets.symmetric(vertical: 8),
-                      child: Text(
-                        selectedDate != null
-                            ? _formatDate(selectedDate!)
-                            : 'Tarih seç',
-                        style: TextStyle(
-                          color: selectedDate != null
-                              ? Colors.white
-                              : Colors.grey.shade600,
-                          fontSize: 16,
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-                if (selectedDate != null)
-                  GestureDetector(
-                    onTap: () {
-                      setState(() {
-                        selectedDate = null;
-                      });
-                    },
-                    child: Icon(
-                      Icons.clear,
-                      color: Colors.grey.shade600,
-                      size: 20,
-                    ),
-                  ),
-              ],
-            ),
-          ),
-
-          SizedBox(height: 24),
-
-          // Butonlar
-          Row(
-            mainAxisAlignment: MainAxisAlignment.end,
-            children: [
-              TextButton(
-                onPressed: () => Navigator.pop(context),
-                child: Text(
-                  'İptal',
-                  style: TextStyle(color: Colors.grey, fontSize: 16),
-                ),
-              ),
-              SizedBox(width: 12),
-              ElevatedButton(
-                onPressed: () {
-                  _saveTask();
-                },
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: widget.primaryColor,
-                  foregroundColor: Colors.white,
-                  padding: EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                ),
-                child: Text(
-                  'Kaydet',
-                  style: TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w500,
-                    color: Colors.grey.shade900,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
+    return TaskAddModalWidget(
+      category: category,
+      primaryColor: primaryColor,
+      dueDate: DateTime.now(),
     );
-  }
-
-  Future<void> _selectDate() async {
-    final DateTime? pickedDate = await showDatePicker(
-      context: context,
-      initialDate: selectedDate ?? DateTime.now(),
-      firstDate: DateTime.now(),
-      lastDate: DateTime.now().add(Duration(days: 365)),
-      builder: (context, child) {
-        return Theme(
-          data: Theme.of(context).copyWith(
-            colorScheme: ColorScheme.light(
-              primary: widget.primaryColor,
-              onPrimary: Colors.white,
-              surface: Colors.white,
-              onSurface: Colors.black,
-            ),
-          ),
-          child: child!,
-        );
-      },
-    );
-
-    if (pickedDate != null) {
-      setState(() {
-        selectedDate = pickedDate;
-      });
-    }
-  }
-
-  String _formatDate(DateTime date) {
-    final months = [
-      'Ocak',
-      'Şubat',
-      'Mart',
-      'Nisan',
-      'Mayıs',
-      'Haziran',
-      'Temmuz',
-      'Ağustos',
-      'Eylül',
-      'Ekim',
-      'Kasım',
-      'Aralık',
-    ];
-
-    return '${date.day} ${months[date.month - 1]} ${date.year}';
-  }
-
-  Future<void> _saveTask() async {
-    final String title = titleController.text.trim();
-
-    if (title.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Görev başlığı boş olamaz'),
-          backgroundColor: Colors.red,
-        ),
-      );
-      return;
-    }
-
-    if (selectedDate == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Lütfen bir tarih seçin'),
-          backgroundColor: Colors.orange,
-        ),
-      );
-      return;
-    }
-
-    try {
-      final newTask = TaskService.createNewTask(
-        title: title,
-        description: '',
-        category: widget.category,
-        isImportant: false,
-        dueDate: selectedDate,
-      );
-
-      await TaskService.addTask(newTask);
-
-      if (mounted) {
-        Navigator.pop(context);
-      }
-    } catch (e) {
-      print('Görev eklenirken hata oluştu: $e');
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Görev eklenirken bir hata oluştu'),
-            backgroundColor: Colors.red,
-          ),
-        );
-      }
-    }
   }
 }
 
@@ -802,25 +1041,50 @@ class EmptyStateWidget extends StatelessWidget {
 
 class CustomFloatingActionButton extends StatelessWidget {
   final VoidCallback onPressed;
-  final Color backgroundColor;
-  final Color iconColor;
+  final Color? backgroundColor;
+  final Color? iconColor;
 
   const CustomFloatingActionButton({
     super.key,
     required this.onPressed,
-    required this.backgroundColor,
-    required this.iconColor,
+    this.backgroundColor,
+    this.iconColor,
   });
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+
+    final effectiveBg = backgroundColor ?? theme.colorScheme.primary;
+    final effectiveIconColor =
+        iconColor ??
+        (effectiveBg.computeLuminance() > 0.5 ? Colors.black87 : Colors.white);
+
     return Container(
-      width: 60,
-      height: 60,
-      decoration: BoxDecoration(color: backgroundColor, shape: BoxShape.circle),
+      width: 58,
+      height: 58,
+      decoration: BoxDecoration(
+        color: effectiveBg,
+        shape: BoxShape.circle,
+        boxShadow: [
+          BoxShadow(
+            color: (isDark ? Colors.black : effectiveBg).withValues(
+              alpha: 0.35,
+            ),
+            blurRadius: 10,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
       child: IconButton(
-        icon: Icon(Icons.add, size: 30),
-        color: iconColor,
+        icon: Icon(
+          Icons.add_rounded,
+          size: 30,
+          color: effectiveIconColor.withValues(
+            alpha: 0.75,
+          ), // Yüzde 75 şeffaflık
+        ),
         onPressed: onPressed,
       ),
     );

@@ -1,13 +1,15 @@
 // main.dart
-// ignore_for_file: deprecated_member_use
-
+import 'package:firebase_app_check/firebase_app_check.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mytodo/config/firebase_config.dart';
 import 'package:mytodo/pages/home_page.dart';
+import 'package:mytodo/providers/auth_provider.dart';
+import 'package:mytodo/providers/theme_provider.dart';
 import 'package:mytodo/services/auth_service.dart';
-import 'package:mytodo/services/theme_service.dart';
+import 'package:mytodo/theme/app_theme.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'firebase_options.dart';
 
@@ -17,6 +19,13 @@ void main() async {
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
   await FirebaseConfig.initializeFirestore();
 
+  // Firebase App Check — güvenlik katmanı
+  await FirebaseAppCheck.instance.activate(
+    androidProvider: AndroidProvider.debug,
+    appleProvider: AppleProvider.debug,
+    // TODO: Web için ReCaptchaV3Provider('YOUR_RECAPTCHA_SITE_KEY') ekle
+  );
+
   SystemChrome.setSystemUIOverlayStyle(
     const SystemUiOverlayStyle(statusBarColor: Colors.transparent),
   );
@@ -24,160 +33,74 @@ void main() async {
   try {
     await AuthService.getRedirectResult();
   } catch (e) {
-    print('Redirect sonucu kontrol edilirken hata: $e');
+    debugPrint('Redirect sonucu kontrol edilirken hata: $e');
   }
 
-  runApp(const MyApp());
+  runApp(
+    // Tüm uygulamayı ProviderScope ile sarmalıyoruz
+    const ProviderScope(child: MyApp()),
+  );
 }
 
-class MyApp extends StatelessWidget {
+class MyApp extends ConsumerWidget {
   const MyApp({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    return ValueListenableBuilder<ThemeMode>(
-      valueListenable: ThemeService.themeNotifier,
-      builder: (context, themeMode, child) {
-        return MaterialApp(
-          debugShowCheckedModeBanner: false,
-          title: 'My ToDo',
-          locale: const Locale('tr', 'TR'),
-          themeMode: themeMode,
+  Widget build(BuildContext context, WidgetRef ref) {
+    final themeMode = ref.watch(themeModeProvider);
 
-          localizationsDelegates: const [
-            GlobalMaterialLocalizations.delegate,
-            GlobalWidgetsLocalizations.delegate,
-            GlobalCupertinoLocalizations.delegate,
-          ],
-          supportedLocales: const [Locale('tr', 'TR'), Locale('en', 'US')],
+    return MaterialApp(
+      debugShowCheckedModeBanner: false,
+      title: 'MyTodo',
+      locale: const Locale('tr', 'TR'),
+      themeMode: themeMode,
 
-          // Koyu tema
-          theme: ThemeData.light().copyWith(
-            colorScheme: ColorScheme.light(
-              primary: Colors.teal,
+      localizationsDelegates: const [
+        GlobalMaterialLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+      ],
+      supportedLocales: const [Locale('tr', 'TR'), Locale('en', 'US')],
 
-              secondary: Colors.tealAccent,
-              surface: Colors.white,
-              background: Colors.grey[50]!,
-              onSurface: Colors.black87,
-              onBackground: Colors.black87,
-            ),
-            visualDensity: VisualDensity.adaptivePlatformDensity,
-            appBarTheme: AppBarTheme(
-              backgroundColor: Colors.teal,
-              elevation: 0,
-              centerTitle: false,
-              titleTextStyle: const TextStyle(
-                color: Colors.white,
-                fontSize: 20,
-                fontWeight: FontWeight.bold,
-              ),
-              iconTheme: const IconThemeData(color: Colors.white),
-            ),
-            elevatedButtonTheme: ElevatedButtonThemeData(
-              style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.teal,
-                foregroundColor: Colors.white,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(8),
-                ),
-              ),
-            ),
-            cardTheme: CardThemeData(
-              color: Colors.white,
-              shadowColor: Colors.grey[300],
-              elevation: 2,
-            ),
-            scaffoldBackgroundColor: Colors.grey[50],
-          ),
+      theme: AppTheme.lightTheme,
+      darkTheme: AppTheme.darkTheme,
 
-          // Açık tema
-          darkTheme: ThemeData.dark().copyWith(
-            colorScheme: ColorScheme.dark(
-              primary: Colors.teal,
-              secondary: Colors.tealAccent,
-              surface: Colors.grey[900]!,
-              background: Colors.black,
-              onSurface: Colors.white,
-              onBackground: Colors.white,
-            ),
-            visualDensity: VisualDensity.adaptivePlatformDensity,
-            appBarTheme: AppBarTheme(
-              backgroundColor: Colors.transparent,
-              elevation: 0,
-              centerTitle: false,
-              titleTextStyle: const TextStyle(
-                color: Colors.white,
-                fontSize: 20,
-                fontWeight: FontWeight.bold,
-              ),
-              iconTheme: const IconThemeData(color: Colors.white),
-            ),
-            elevatedButtonTheme: ElevatedButtonThemeData(
-              style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.teal,
-                foregroundColor: Colors.white,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(8),
-                ),
-              ),
-            ),
-            cardTheme: CardThemeData(
-              color: Colors.grey[850],
-              shadowColor: Colors.black26,
-              elevation: 2,
-            ),
-            scaffoldBackgroundColor: Colors.black,
-          ),
-
-          home: const AuthWrapper(),
-        );
-      },
+      home: const AuthWrapper(),
     );
   }
 }
 
-class AuthWrapper extends StatefulWidget {
+class AuthWrapper extends ConsumerStatefulWidget {
   const AuthWrapper({super.key});
 
   @override
-  State<AuthWrapper> createState() => _AuthWrapperState();
+  ConsumerState<AuthWrapper> createState() => _AuthWrapperState();
 }
 
-class _AuthWrapperState extends State<AuthWrapper> {
+class _AuthWrapperState extends ConsumerState<AuthWrapper> {
   bool _isCheckingRedirect = true;
 
   @override
   void initState() {
     super.initState();
     _checkRedirectResult();
-    _loadUserTheme();
-  }
-
-  Future<void> _loadUserTheme() async {
-    if (AuthService.isSignedIn) {
-      await ThemeService.loadThemeFromFirebase();
-    }
   }
 
   Future<void> _checkRedirectResult() async {
     try {
-      print('Redirect sonucu kontrol ediliyor...');
+      debugPrint('Redirect sonucu kontrol ediliyor...');
       final result = await AuthService.getRedirectResult();
 
       if (result != null) {
-        print('Redirect ile giriş tamamlandı: ${result.user?.email}');
-
-        await ThemeService.loadThemeFromFirebase();
-
-        if (mounted) {}
+        debugPrint('Redirect ile giriş tamamlandı: ${result.user?.email}');
+        // Tema provider'ı yenile (auth değişti)
+        await ref.read(themeModeProvider.notifier).setDark(false);
       }
     } catch (e) {
-      print('Redirect sonucu kontrol hatası: $e');
-
+      debugPrint('Redirect sonucu kontrol hatası: $e');
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
+          const SnackBar(
             content: Text('Giriş kontrolü sırasında hata oluştu'),
             backgroundColor: Colors.orange,
           ),
@@ -185,9 +108,7 @@ class _AuthWrapperState extends State<AuthWrapper> {
       }
     } finally {
       if (mounted) {
-        setState(() {
-          _isCheckingRedirect = false;
-        });
+        setState(() => _isCheckingRedirect = false);
       }
     }
   }
@@ -195,88 +116,73 @@ class _AuthWrapperState extends State<AuthWrapper> {
   @override
   Widget build(BuildContext context) {
     if (_isCheckingRedirect) {
-      return Scaffold(
-        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-        body: Center(
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              CircularProgressIndicator(color: Colors.teal),
-              SizedBox(height: 16),
-              Text(
-                'Giriş kontrol ediliyor...',
-                style: TextStyle(
-                  color: Theme.of(context).textTheme.bodyLarge?.color,
-                  fontSize: 16,
-                ),
-              ),
-            ],
-          ),
-        ),
-      );
+      return _buildLoadingScreen('Giriş kontrol ediliyor...');
     }
 
-    return StreamBuilder(
-      stream: AuthService.authStateChanges,
-      builder: (context, snapshot) {
-        if (snapshot.connectionState == ConnectionState.waiting) {
-          return Scaffold(
-            backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-            body: Center(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  CircularProgressIndicator(color: Colors.teal),
-                  SizedBox(height: 16),
-                  Text(
-                    'Yükleniyor...',
-                    style: TextStyle(
-                      color: Theme.of(context).textTheme.bodyLarge?.color,
-                      fontSize: 16,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          );
-        }
+    final authAsync = ref.watch(authStateProvider);
 
-        if (snapshot.hasError) {
-          return Scaffold(
-            backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-            body: Center(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(Icons.error_outline, color: Colors.red, size: 64),
-                  const SizedBox(height: 16),
-                  Text(
-                    'Bir hata oluştu',
-                    style: TextStyle(
-                      color: Theme.of(context).textTheme.bodyLarge?.color,
-                      fontSize: 18,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    'Lütfen uygulamayı yeniden başlatın',
-                    style: TextStyle(color: Colors.grey[400], fontSize: 14),
-                  ),
-                ],
-              ),
-            ),
-          );
-        }
-
-        if (snapshot.data != null) {
+    return authAsync.when(
+      loading: () => _buildLoadingScreen('Yükleniyor...'),
+      error: (e, _) => _buildErrorScreen(),
+      data: (user) {
+        // Kullanıcı giriş yaptıysa tema yükle
+        if (user != null) {
           WidgetsBinding.instance.addPostFrameCallback((_) {
-            ThemeService.loadThemeFromFirebase();
+            ref.read(themeModeProvider.notifier);
           });
         }
-
         return const HomePage();
       },
+    );
+  }
+
+  Widget _buildLoadingScreen(String message) {
+    return Scaffold(
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+      body: Center(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            const CircularProgressIndicator(color: Colors.teal),
+            const SizedBox(height: 16),
+            Text(
+              message,
+              style: TextStyle(
+                color: Theme.of(context).textTheme.bodyLarge?.color,
+                fontSize: 16,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildErrorScreen() {
+    return Scaffold(
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+      body: Center(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            const Icon(Icons.error_outline, color: Colors.red, size: 64),
+            const SizedBox(height: 16),
+            Text(
+              'Bir hata oluştu',
+              style: TextStyle(
+                color: Theme.of(context).textTheme.bodyLarge?.color,
+                fontSize: 18,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              'Lütfen uygulamayı yeniden başlatın',
+              style: TextStyle(color: Colors.grey[400], fontSize: 14),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

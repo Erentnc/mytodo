@@ -1,8 +1,9 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:uuid/uuid.dart';
-import '../models/task_model.dart';
+
 import '../config/firebase_config.dart';
+import '../models/task_model.dart';
 
 class TaskService {
   static const Uuid _uuid = Uuid();
@@ -47,9 +48,18 @@ class TaskService {
     final collection = _tasksCollection;
     if (collection == null) return [];
 
-    // Eğer planlanan kategorisi ise, eski görevleri temizle
     if (category == 'planlanan') {
       await _cleanupExpiredPlannedTasks();
+      final allSnapshot = await collection
+          .orderBy('createdAt', descending: true)
+          .get();
+      return allSnapshot.docs
+          .map(
+            (doc) =>
+                Task.fromFirestore(doc.data() as Map<String, dynamic>, doc.id),
+          )
+          .where((task) => task.dueDate != null || task.category == 'planlanan')
+          .toList();
     }
 
     final snapshot = await collection
@@ -141,6 +151,16 @@ class TaskService {
     if (collection == null) throw Exception('Kullanıcı oturumu açık değil');
 
     await collection.doc(taskId).delete();
+
+    // Varsa bu göreve bağlı kopyaları da temizle
+    try {
+      final copies = await collection
+          .where('originalTaskId', isEqualTo: taskId)
+          .get();
+      for (final doc in copies.docs) {
+        await doc.reference.delete();
+      }
+    } catch (_) {}
   }
 
   // Görev tamamla/tamamlama iptal et
@@ -350,10 +370,6 @@ class TaskService {
     return snapshot.docs.length;
   }
 
-  static Future<List<Task>> getTasksDueToday() async {
-    return await getTodayTasks(); // Aynı işlevi görüyor
-  }
-
   // Gelecek hafta bitiş tarihi olan görevleri getir
   static Future<List<Task>> getTasksDueThisWeek() async {
     final collection = _tasksCollection;
@@ -377,10 +393,10 @@ class TaskService {
         .toList();
   }
 
-  // Real-time stream'ler
+  // ----- Real-time Dinleyiciler -----
 
-  // Tüm görevleri real-time dinle
-  static Stream<List<Task>> getAllTasksStream() {
+  // Real-time planlanan görev dinleyicisi (Son tarihi belirlenmiş TÜM görevler)
+  static Stream<List<Task>> listenToPlannedTasks() {
     final collection = _tasksCollection;
     if (collection == null) return Stream.value([]);
 
@@ -395,55 +411,19 @@ class TaskService {
                   doc.id,
                 ),
               )
-              .toList(),
-        );
-  }
-
-  // Kategoriye göre görevleri real-time dinle
-  static Stream<List<Task>> getTasksByCategoryStream(String category) {
-    final collection = _tasksCollection;
-    if (collection == null) return Stream.value([]);
-
-    return collection
-        .where('category', isEqualTo: category)
-        .orderBy('createdAt', descending: true)
-        .snapshots()
-        .map(
-          (snapshot) => snapshot.docs
-              .map(
-                (doc) => Task.fromFirestore(
-                  doc.data() as Map<String, dynamic>,
-                  doc.id,
-                ),
+              .where(
+                (task) => task.dueDate != null || task.category == 'planlanan',
               )
               .toList(),
         );
   }
-
-  // Önemli görevleri real-time dinle
-  static Stream<List<Task>> getImportantTasksStream() {
-    final collection = _tasksCollection;
-    if (collection == null) return Stream.value([]);
-
-    return collection
-        .where('isImportant', isEqualTo: true)
-        .orderBy('createdAt', descending: true)
-        .snapshots()
-        .map(
-          (snapshot) => snapshot.docs
-              .map(
-                (doc) => Task.fromFirestore(
-                  doc.data() as Map<String, dynamic>,
-                  doc.id,
-                ),
-              )
-              .toList(),
-        );
-  }
-  // TaskService sınıfına eklenecek metod
 
   // Real-time görev dinleyicisi - kategoriye göre
   static Stream<List<Task>> listenToTasksByCategory(String category) {
+    if (category == 'planlanan') {
+      return listenToPlannedTasks();
+    }
+
     final collection = _tasksCollection;
     if (collection == null) return Stream.value([]);
 

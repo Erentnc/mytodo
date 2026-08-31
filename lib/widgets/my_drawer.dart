@@ -1,75 +1,40 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:mytodo/pages/ayarlar.dart';
 import 'package:mytodo/pages/hesap_ekle.dart';
 import 'package:mytodo/pages/hesap_yonet.dart';
+import 'package:mytodo/providers/auth_provider.dart';
 import 'package:mytodo/services/auth_service.dart';
-import 'package:firebase_auth/firebase_auth.dart';
 
-class MyDrawer extends StatefulWidget {
+class MyDrawer extends ConsumerWidget {
   const MyDrawer({super.key});
 
   @override
-  State<MyDrawer> createState() => _MyDrawerState();
-}
+  Widget build(BuildContext context, WidgetRef ref) {
+    // authStateProvider ile kullanıcıyı dinle — giriş/çıkış anında güncellenir
+    final userAsync = ref.watch(authStateProvider);
+    final user = switch (userAsync) {
+      AsyncData(:final value) => value,
+      _ => null,
+    };
+    final isSignedIn = user != null;
 
-class _MyDrawerState extends State<MyDrawer> {
-  User? _currentUser;
-  bool _isLoading = true;
-
-  @override
-  void initState() {
-    super.initState();
-    _loadUserInfo();
-
-    AuthService.authStateChanges.listen((User? user) {
-      if (mounted) {
-        setState(() {
-          _currentUser = user;
-        });
-        _loadUserInfo();
-      }
-    });
-  }
-
-  Future<void> _loadUserInfo() async {
-    setState(() => _isLoading = true);
-
-    try {
-      final currentUser = AuthService.currentUser;
-
-      if (mounted) {
-        setState(() {
-          _currentUser = currentUser;
-          _isLoading = false;
-        });
-      }
-    } catch (e) {
-      print('Kullanıcı bilgileri yüklenirken hata: $e');
-      if (mounted) {
-        setState(() => _isLoading = false);
-      }
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
     return Drawer(
       child: Column(
         children: [
-          _buildUserHeader(),
-
+          _buildUserHeader(context, user, isSignedIn, userAsync.isLoading),
           Expanded(
             child: SingleChildScrollView(
               child: Column(
                 children: [
-                  if (!AuthService.isSignedIn) ...[
+                  if (!isSignedIn) ...[
                     InkWell(
                       onTap: () {
                         Navigator.push(
                           context,
                           MaterialPageRoute(
-                            builder: (context) => const HesapEkle(),
+                            builder: (_) => const HesapEkle(),
                           ),
                         );
                       },
@@ -85,7 +50,7 @@ class _MyDrawerState extends State<MyDrawer> {
                         Navigator.push(
                           context,
                           MaterialPageRoute(
-                            builder: (context) => const HesapYonet(),
+                            builder: (_) => const HesapYonet(),
                           ),
                         );
                       },
@@ -102,9 +67,7 @@ class _MyDrawerState extends State<MyDrawer> {
                     onTap: () {
                       Navigator.push(
                         context,
-                        MaterialPageRoute(
-                          builder: (context) => const Ayarlar(),
-                        ),
+                        MaterialPageRoute(builder: (_) => const Ayarlar()),
                       );
                     },
                     child: const ListTile(
@@ -121,8 +84,13 @@ class _MyDrawerState extends State<MyDrawer> {
     );
   }
 
-  Widget _buildUserHeader() {
-    if (_isLoading) {
+  Widget _buildUserHeader(
+    BuildContext context,
+    dynamic user,
+    bool isSignedIn,
+    bool isLoading,
+  ) {
+    if (isLoading) {
       return const UserAccountsDrawerHeader(
         accountName: Text('Yükleniyor...'),
         accountEmail: Text(''),
@@ -133,7 +101,7 @@ class _MyDrawerState extends State<MyDrawer> {
       );
     }
 
-    if (!AuthService.isSignedIn) {
+    if (!isSignedIn) {
       return UserAccountsDrawerHeader(
         accountName: const Text('Misafir Kullanıcı'),
         accountEmail: const Text('Giriş yapmadınız'),
@@ -151,32 +119,37 @@ class _MyDrawerState extends State<MyDrawer> {
       );
     }
 
-    final displayName = _currentUser?.displayName ?? 'İsimsiz Kullanıcı';
-    final email = _currentUser?.email ?? 'E-posta bulunamadı';
-    final photoUrl = _currentUser?.photoURL;
+    final displayName = user?.displayName ?? 'İsimsiz Kullanıcı';
+    final email = user?.email ?? 'E-posta bulunamadı';
+    final photoUrl = user?.photoURL;
     final initials = AuthService.getInitials(displayName);
 
     return UserAccountsDrawerHeader(
       accountName: Text(
         displayName,
-        style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.teal),
+        style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.white, fontSize: 16),
       ),
-      accountEmail: Text(email, style: TextStyle(color: Colors.teal)),
+      accountEmail: Text(
+        email,
+        style: const TextStyle(color: Colors.white70, fontSize: 13),
+      ),
       currentAccountPicture: CircleAvatar(
-        backgroundColor: Colors.teal,
+        backgroundColor: Colors.white,
         backgroundImage: photoUrl != null ? NetworkImage(photoUrl) : null,
         child: photoUrl == null
             ? Text(
                 initials,
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 24,
+                style: TextStyle(
+                  color: Theme.of(context).colorScheme.primary,
+                  fontSize: 22,
                   fontWeight: FontWeight.bold,
                 ),
               )
             : null,
       ),
-      decoration: BoxDecoration(color: Colors.black12),
+      decoration: BoxDecoration(
+        color: Theme.of(context).colorScheme.primary,
+      ),
     );
   }
 }

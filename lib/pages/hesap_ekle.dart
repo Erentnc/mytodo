@@ -1,42 +1,32 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:mytodo/services/auth_service.dart';
 
-class HesapEkle extends StatefulWidget {
+class HesapEkle extends ConsumerStatefulWidget {
   const HesapEkle({super.key});
 
   @override
-  State<HesapEkle> createState() => _HesapEkleState();
+  ConsumerState<HesapEkle> createState() => _HesapEkleState();
 }
 
-class _HesapEkleState extends State<HesapEkle> {
-  final TextEditingController _emailController = TextEditingController();
+class _HesapEkleState extends ConsumerState<HesapEkle> {
   bool _isLoading = false;
 
-  @override
-  void dispose() {
-    _emailController.dispose();
-    super.dispose();
-  }
-
   Future<void> _signInWithMicrosoft() async {
-    setState(() {
-      _isLoading = true;
-    });
+    setState(() => _isLoading = true);
 
     try {
       final userCredential = await AuthService.signInWithMicrosoft();
 
       if (userCredential != null && mounted) {
-        // Başarılı giriş
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
+          const SnackBar(
             content: Text('Microsoft hesabı ile giriş başarılı!'),
             backgroundColor: Colors.green,
           ),
         );
-
-        // Ana sayfaya dön
+        // authStateProvider otomatik güncelleneceği için ekstra işlem gerekmez
         Navigator.of(context).popUntil((route) => route.isFirst);
       }
     } catch (e) {
@@ -49,22 +39,18 @@ class _HesapEkleState extends State<HesapEkle> {
         );
       }
     } finally {
-      if (mounted) {
-        setState(() {
-          _isLoading = false;
-        });
-      }
+      if (mounted) setState(() => _isLoading = false);
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    var screenHeight = MediaQuery.of(context).size.height;
-    var screenWidth = MediaQuery.of(context).size.width;
+    final screenHeight = MediaQuery.of(context).size.height;
+    final screenWidth = MediaQuery.of(context).size.width;
 
     return Scaffold(
       appBar: AppBar(
-        title: Text('Hesap Ekle'),
+        title: const Text('Hesap Ekle'),
         backgroundColor: Colors.transparent,
         elevation: 0,
       ),
@@ -86,22 +72,22 @@ class _HesapEkleState extends State<HesapEkle> {
                       color: Colors.blue,
                       borderRadius: BorderRadius.circular(8),
                     ),
-                    child: Icon(
+                    child: const Icon(
                       FontAwesomeIcons.microsoft,
-
                       color: Colors.white,
                       size: 40,
                     ),
                   ),
-                  SizedBox(height: 20),
-
-                  Text(
+                  const SizedBox(height: 20),
+                  const Text(
                     'Microsoft Hesabı ile\nOturum Açın',
                     textAlign: TextAlign.center,
-                    style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
+                    style: TextStyle(
+                      fontSize: 24,
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
-                  SizedBox(height: 30),
-
+                  const SizedBox(height: 30),
                   SizedBox(
                     width: double.infinity,
                     height: 50,
@@ -116,7 +102,7 @@ class _HesapEkleState extends State<HesapEkle> {
                       ),
                       onPressed: _isLoading ? null : _signInWithMicrosoft,
                       icon: _isLoading
-                          ? SizedBox(
+                          ? const SizedBox(
                               width: 20,
                               height: 20,
                               child: CircularProgressIndicator(
@@ -126,23 +112,21 @@ class _HesapEkleState extends State<HesapEkle> {
                                 ),
                               ),
                             )
-                          : Icon(Icons.login, size: 20),
+                          : const Icon(Icons.login, size: 20),
                       label: Text(
                         _isLoading
                             ? 'Giriş yapılıyor...'
                             : 'Microsoft ile Oturum Aç',
-                        style: TextStyle(
+                        style: const TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.w600,
                         ),
                       ),
                     ),
                   ),
-                  SizedBox(height: 20),
-
-                  // Açıklama metni
+                  const SizedBox(height: 20),
                   Padding(
-                    padding: EdgeInsets.symmetric(horizontal: 16),
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
                     child: Text(
                       'İş, okul veya kişisel Microsoft hesabınızla oturum açın',
                       textAlign: TextAlign.center,

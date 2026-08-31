@@ -1,6 +1,6 @@
 {
-    "name": "mytodo",
-    "short_name": "mytodo",
+    "name": "MyTodo",
+    "short_name": "MyTodo",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0175C2",

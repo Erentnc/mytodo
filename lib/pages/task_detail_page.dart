@@ -57,13 +57,12 @@ class _TaskDetailPageState extends State<TaskDetailPage> {
     return Scaffold(
       resizeToAvoidBottomInset: false,
       appBar: AppBar(
-        iconTheme: IconThemeData(color: Colors.white),
-        title: Text('Görev Detayı', style: TextStyle(color: Colors.white)),
+        title: const Text('Görev Detayı'),
         actions: [
           PopupMenuButton<String>(
             onSelected: _handleMenuSelection,
             itemBuilder: (context) => [
-              PopupMenuItem(
+              const PopupMenuItem(
                 value: 'delete',
                 child: Row(
                   children: [
@@ -82,7 +81,7 @@ class _TaskDetailPageState extends State<TaskDetailPage> {
           FocusScope.of(context).unfocus();
         },
         child: SingleChildScrollView(
-          physics: ClampingScrollPhysics(),
+          physics: const ClampingScrollPhysics(),
           child: Container(
             constraints: BoxConstraints(
               minHeight:
@@ -90,7 +89,7 @@ class _TaskDetailPageState extends State<TaskDetailPage> {
                   AppBar().preferredSize.height -
                   MediaQuery.of(context).padding.top,
             ),
-            padding: EdgeInsets.all(16),
+            padding: const EdgeInsets.all(16),
             child: Column(
               children: [
                 Row(
@@ -104,20 +103,24 @@ class _TaskDetailPageState extends State<TaskDetailPage> {
                           shape: BoxShape.circle,
                           border: Border.all(
                             color: _task.isCompleted
-                                ? Colors.indigoAccent
-                                : Colors.grey,
+                                ? Theme.of(context).colorScheme.primary
+                                : Colors.grey.shade400,
                             width: 2,
                           ),
                           color: _task.isCompleted
-                              ? Colors.indigoAccent
+                              ? Theme.of(context).colorScheme.primary
                               : Colors.transparent,
                         ),
                         child: _task.isCompleted
-                            ? Icon(Icons.check, size: 20, color: Colors.white)
+                            ? const Icon(
+                                Icons.check,
+                                size: 20,
+                                color: Colors.white,
+                              )
                             : null,
                       ),
                     ),
-                    SizedBox(width: 16),
+                    const SizedBox(width: 16),
                     Expanded(child: Container()),
                     GestureDetector(
                       onTap: _toggleImportance,
@@ -129,8 +132,9 @@ class _TaskDetailPageState extends State<TaskDetailPage> {
                     ),
                   ],
                 ),
-                SizedBox(height: 24),
+                const SizedBox(height: 20),
 
+                // Başlık Kartı
                 GestureDetector(
                   onTap: () {
                     setState(() {
@@ -140,13 +144,16 @@ class _TaskDetailPageState extends State<TaskDetailPage> {
                   },
                   child: Container(
                     width: double.infinity,
-                    padding: EdgeInsets.all(16),
+                    padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
-                      color: Colors.grey.withOpacity(0.1),
+                      color: Theme.of(context).colorScheme.surface,
                       borderRadius: BorderRadius.circular(12),
-                      border: _isTitleEditing
-                          ? Border.all(color: Colors.indigoAccent, width: 2)
-                          : null,
+                      border: Border.all(
+                        color: _isTitleEditing
+                            ? Theme.of(context).colorScheme.primary
+                            : Theme.of(context).colorScheme.outline,
+                        width: _isTitleEditing ? 2 : 1,
+                      ),
                     ),
                     child: _isTitleEditing
                         ? TextField(
@@ -159,9 +166,13 @@ class _TaskDetailPageState extends State<TaskDetailPage> {
                                   ? TextDecoration.lineThrough
                                   : null,
                             ),
-                            decoration: InputDecoration(
+                            decoration: const InputDecoration(
                               border: InputBorder.none,
+                              enabledBorder: InputBorder.none,
+                              focusedBorder: InputBorder.none,
+                              filled: false,
                               hintText: 'Görevi yeniden adlandır',
+                              contentPadding: EdgeInsets.zero,
                             ),
                             onSubmitted: (value) => _saveTitleChanges(),
                           )
@@ -188,8 +199,9 @@ class _TaskDetailPageState extends State<TaskDetailPage> {
                           ),
                   ),
                 ),
-                SizedBox(height: 16),
+                const SizedBox(height: 16),
 
+                // Not/Açıklama Kartı
                 GestureDetector(
                   onTap: () {
                     setState(() {
@@ -199,17 +211,20 @@ class _TaskDetailPageState extends State<TaskDetailPage> {
                   },
                   child: Container(
                     width: double.infinity,
-                    padding: EdgeInsets.all(16),
+                    padding: const EdgeInsets.all(16),
                     constraints: BoxConstraints(
-                      minHeight: 120, // Minimum yükseklik
+                      minHeight: 120,
                       maxHeight: _isDescriptionEditing ? 200 : double.infinity,
                     ),
                     decoration: BoxDecoration(
-                      color: Colors.grey.withOpacity(0.1),
+                      color: Theme.of(context).colorScheme.surface,
                       borderRadius: BorderRadius.circular(12),
-                      border: _isDescriptionEditing
-                          ? Border.all(color: Colors.indigoAccent, width: 2)
-                          : null,
+                      border: Border.all(
+                        color: _isDescriptionEditing
+                            ? Theme.of(context).colorScheme.primary
+                            : Theme.of(context).colorScheme.outline,
+                        width: _isDescriptionEditing ? 2 : 1,
+                      ),
                     ),
                     child: _isDescriptionEditing
                         ? TextField(
@@ -221,8 +236,11 @@ class _TaskDetailPageState extends State<TaskDetailPage> {
                                   ? TextDecoration.lineThrough
                                   : null,
                             ),
-                            decoration: InputDecoration(
+                            decoration: const InputDecoration(
                               border: InputBorder.none,
+                              enabledBorder: InputBorder.none,
+                              focusedBorder: InputBorder.none,
+                              filled: false,
                               hintText: 'Not ekle',
                               contentPadding: EdgeInsets.zero,
                             ),
@@ -230,9 +248,7 @@ class _TaskDetailPageState extends State<TaskDetailPage> {
                             minLines: 1,
                             keyboardType: TextInputType.multiline,
                             textInputAction: TextInputAction.newline,
-
-                            scrollPhysics: BouncingScrollPhysics(),
-                            onSubmitted: null,
+                            scrollPhysics: const BouncingScrollPhysics(),
                           )
                         : SingleChildScrollView(
                             child: Row(
@@ -266,19 +282,24 @@ class _TaskDetailPageState extends State<TaskDetailPage> {
                           ),
                   ),
                 ),
-                SizedBox(height: 16),
+                const SizedBox(height: 16),
 
+                // Tarih Bilgi Kartı
                 Container(
                   width: double.infinity,
-                  padding: EdgeInsets.all(16),
+                  padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
-                    color: Colors.grey.withOpacity(0.1),
+                    color: Theme.of(context).colorScheme.surface,
                     borderRadius: BorderRadius.circular(12),
+                    border: Border.all(
+                      color: Theme.of(context).colorScheme.outline,
+                      width: 1,
+                    ),
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Row(
+                      const Row(
                         children: [
                           Icon(Icons.schedule, size: 18, color: Colors.grey),
                           SizedBox(width: 8),
@@ -292,14 +313,17 @@ class _TaskDetailPageState extends State<TaskDetailPage> {
                           ),
                         ],
                       ),
-                      SizedBox(height: 4),
+                      const SizedBox(height: 4),
                       Text(
                         '${_task.createdAt.day}/${_task.createdAt.month}/${_task.createdAt.year} - ${_task.createdAt.hour.toString().padLeft(2, '0')}:${_task.createdAt.minute.toString().padLeft(2, '0')}',
-                        style: TextStyle(fontSize: 16),
+                        style: const TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w500,
+                        ),
                       ),
                       if (_task.dueDate != null) ...[
-                        SizedBox(height: 12),
-                        Row(
+                        const SizedBox(height: 12),
+                        const Row(
                           children: [
                             Icon(Icons.event, size: 18, color: Colors.grey),
                             SizedBox(width: 8),
@@ -313,10 +337,13 @@ class _TaskDetailPageState extends State<TaskDetailPage> {
                             ),
                           ],
                         ),
-                        SizedBox(height: 4),
+                        const SizedBox(height: 4),
                         Text(
                           '${_task.dueDate!.day}/${_task.dueDate!.month}/${_task.dueDate!.year}',
-                          style: TextStyle(fontSize: 16),
+                          style: const TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w500,
+                          ),
                         ),
                       ],
                     ],
@@ -368,12 +395,11 @@ class _TaskDetailPageState extends State<TaskDetailPage> {
         if (!mounted) return;
         await TaskService.updateTask(_task);
       } catch (e) {
-        if (!mounted) {
+        if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(content: Text('Açıklama güncellenirken bir hata oluştu')),
           );
-          _descriptionController.text =
-              _task.description; // Hata durumunda eski değeri geri yükle
+          _descriptionController.text = _task.description;
         }
       }
     }
@@ -392,7 +418,7 @@ class _TaskDetailPageState extends State<TaskDetailPage> {
         _task.isCompleted = !_task.isCompleted;
       });
     } catch (e) {
-      if (!mounted) {
+      if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text('Görev durumu güncellenirken bir hata oluştu'),
@@ -427,16 +453,37 @@ class _TaskDetailPageState extends State<TaskDetailPage> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text('Görevi Sil'),
-        content: Text('Bu görevi silmek istediğinizden emin misiniz?'),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: const Text(
+          'Görevi Sil',
+          style: TextStyle(fontWeight: FontWeight.bold),
+        ),
+        content: const Text('Bu görevi silmek istediğinizden emin misiniz?'),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
-            child: Text('İptal', style: TextStyle(color: Colors.grey)),
+            child: Text(
+              'İptal',
+              style: TextStyle(
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
           ),
-          TextButton(
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Colors.red,
+              foregroundColor: Colors.white,
+              elevation: 0,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(10),
+              ),
+            ),
             onPressed: () => Navigator.of(context).pop(true),
-            child: Text('Sil', style: TextStyle(color: Colors.red)),
+            child: const Text(
+              'Sil',
+              style: TextStyle(fontWeight: FontWeight.bold),
+            ),
           ),
         ],
       ),
